@@ -136,7 +136,7 @@
     "@playwright/test": "^1.64.0",
     "@types/node": "^26.6.6",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "^5.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.0.7",
     "electron": "^44.2.0",
     "electron-builder": "^26.8.1",
