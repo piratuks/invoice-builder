@@ -56,7 +56,7 @@
     "dev:webserver": "npm run build:core && npm run build:migrations && concurrently \"npm:dev:contracts\" \"npm:dev:core\" \"npm:dev:migrations\" \"npm run dev -w @invoice-builder/server\"",
     "dev:contracts": "npm run dev -w @invoice-builder/contracts",
     "dev:core": "npm run dev -w @invoice-builder/core",
-    "dev:pdf": "npm run dev -w @invoice-builder/pdf",
+    "dev:pdf": "npm run dev -w @invoice-builder/pdf -- --preserveWatchOutput",
     "dev:preload": "npm run build:preload -w @invoice-builder/desktop -- --watch",
     "dev:renderer": "npm run build:contracts && npm run build:pdf && concurrently \"npm:dev:pdf\" \"npm run dev -w @invoice-builder/renderer\"",
     "dev:website": "npm run start -w @invoice-builder/website",

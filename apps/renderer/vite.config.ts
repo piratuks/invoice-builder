@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
   const apiOrigin = environment.VITE_API_URL ?? '';
 
   return {
+    clearScreen: false,
     base: './',
     plugins: [
       react(),
