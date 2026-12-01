@@ -1,5 +1,5 @@
 import type { InvoicePayment } from '@invoice-builder/contracts';
-import { DiscountType, InvoiceItemTaxType, InvoiceTaxType } from '@invoice-builder/contracts';
+import { allocateDiscount, DiscountType, InvoiceItemTaxType, InvoiceTaxType } from '@invoice-builder/contracts';
 
 import type { CalculatedInvoice, CalculatedLine } from '../../types/einvoice';
 import type { InvoiceItemRow, InvoiceRow } from '../../types/invoice';
@@ -72,12 +72,14 @@ export const aggregateVat = (lines: CalculatedLine[]) => {
 };
 
 export const calculateInvoiceTotals = (invoice: InvoiceRow): CalculatedInvoice => {
-  const totalGrossCents = invoice.invoiceItems.reduce((sum, item) => sum + getInvoiceItemAmount(item), 0);
-  const discountCents = calculateDiscount(totalGrossCents, invoice);
+  const grossAmounts = invoice.invoiceItems.map(getInvoiceItemAmount);
+  const totalGrossCents = grossAmounts.reduce((sum, amount) => sum + amount, 0);
+  const discountCents = Math.round(calculateDiscount(totalGrossCents, invoice));
   const surchargeCents = calculateSurcharge(totalGrossCents - discountCents, invoice);
 
-  const lines = invoice.invoiceItems.map(line =>
-    calculateInvoiceLine(line, discountCents, totalGrossCents, invoice.taxRate, invoice.taxType)
+  const discountShares = allocateDiscount(grossAmounts, discountCents);
+  const lines = invoice.invoiceItems.map((line, index) =>
+    calculateInvoiceLine(line, discountShares[index], invoice.taxRate, invoice.taxType)
   );
 
   const subtotalNet = lines.reduce((sum, l) => sum + l.lineAmount, 0);
@@ -102,15 +104,12 @@ export const calculateInvoiceTotals = (invoice: InvoiceRow): CalculatedInvoice =
 
 export const calculateInvoiceLine = (
   item: InvoiceItemRow,
-  totalDiscountCents: number,
-  totalGrossCents: number,
+  discountPortion: number,
   invoiceTaxRate: number,
   invoiceTaxType?: InvoiceTaxType
 ): CalculatedLine => {
   const quantity = Number(item.quantity);
   const grossCents = getInvoiceItemAmount(item);
-
-  const discountPortion = totalGrossCents ? Math.round((grossCents / totalGrossCents) * totalDiscountCents) : 0;
 
   const rate = item.taxType != undefined ? item.taxRate : invoiceTaxRate;
 

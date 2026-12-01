@@ -95,7 +95,7 @@ export const buildReceiptHtml = (data: {
   const invoiceItems = invoiceForm.invoiceItems ?? [];
 
   const itemsHtml = invoiceItems
-    .map(item => {
+    .map((item, index) => {
       const unitPriceCents = Number(item.invoiceItemSnapshot.unitPriceCents);
       const quantity = Number(item.quantity);
 
@@ -109,6 +109,7 @@ export const buildReceiptHtml = (data: {
         quantity,
         taxType: item.taxType,
         taxRate: item.taxRate,
+        itemIndex: index,
         invoiceItems,
         discountType: invoiceForm.discountType,
         discountAmount: Number(invoiceForm.discountAmountCents ?? 0),

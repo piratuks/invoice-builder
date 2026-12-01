@@ -70,6 +70,7 @@ const ItemsListComponent: FC<Props> = ({ invoiceForm, setInvoiceForm, onEdit = (
               quantity: Number(quantity),
               taxType,
               taxRate,
+              itemIndex: index,
               invoiceItems: invoiceForm?.invoiceItems ?? [],
               discountType: invoiceForm?.discountType,
               discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),

@@ -1,7 +1,13 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { CurrencyFormat } from './currencyFormat.js';
 import type { Invoice, InvoiceItem, InvoicePayment } from '@invoice-builder/contracts';
-import { DiscountType, InvoiceItemTaxType, InvoiceStatus, InvoiceTaxType } from '@invoice-builder/contracts';
+import {
+  allocateDiscount,
+  DiscountType,
+  InvoiceItemTaxType,
+  InvoiceStatus,
+  InvoiceTaxType
+} from '@invoice-builder/contracts';
 
 import { ReportDateType } from './reportDateType.js';
 
@@ -73,11 +79,35 @@ export const calcDiscount = (data: {
   return discountType === DiscountType.fixed ? (discountAmount ?? 0) : (subTotal * (discountPercent ?? 0)) / 100;
 };
 
+const getItemAmounts = (invoiceItems: InvoiceItem[]) =>
+  invoiceItems.map(item => Number(item.invoiceItemSnapshot.unitPriceCents) * Number(item.quantity));
+
+const getItemDiscount = (data: {
+  unitTotal: number;
+  itemIndex?: number;
+  invoiceItems: InvoiceItem[];
+  discountType?: DiscountType;
+  discountAmount: number;
+  discountPercent: number;
+}) => {
+  const { unitTotal, itemIndex, invoiceItems, discountType, discountAmount, discountPercent } = data;
+  const amounts = getItemAmounts(invoiceItems);
+  const subTotal = amounts.reduce((sum, amount) => sum + amount, 0);
+  const totalDiscount = calcDiscount({ subTotal, discountType, discountAmount, discountPercent });
+
+  if (itemIndex !== undefined) {
+    return allocateDiscount(amounts, totalDiscount)[itemIndex] ?? 0;
+  }
+
+  return subTotal > 0 && totalDiscount > 0 ? Math.round((unitTotal / subTotal) * totalDiscount) : 0;
+};
+
 export const getInvoiceItemLevelTaxDiscount = (data: {
   taxRate: number;
   unitPrice: number;
   quantity: number;
   taxType?: InvoiceItemTaxType;
+  itemIndex?: number;
   invoiceItems: InvoiceItem[];
   discountType?: DiscountType;
   discountAmount?: number;
@@ -88,23 +118,21 @@ export const getInvoiceItemLevelTaxDiscount = (data: {
     quantity,
     taxRate,
     taxType,
+    itemIndex,
     invoiceItems,
     discountType,
     discountAmount = 0,
     discountPercent = 0
   } = data;
   const unitTotal = unitPrice * quantity;
-  let discount = 0;
-  const subTotal =
-    invoiceItems.reduce((sum, item) => {
-      return sum + Number(item.invoiceItemSnapshot.unitPriceCents) * Number(item.quantity);
-    }, 0) ?? 0;
-
-  const totalDiscount = calcDiscount({ subTotal, discountType, discountAmount, discountPercent });
-
-  if (subTotal > 0 && totalDiscount > 0) {
-    discount = Math.round((unitTotal / subTotal) * totalDiscount);
-  }
+  const discount = getItemDiscount({
+    unitTotal,
+    itemIndex,
+    invoiceItems,
+    discountType,
+    discountAmount,
+    discountPercent
+  });
 
   const taxableAmount = unitTotal - discount;
   const tax = calcTax(taxableAmount, taxRate, taxType);
@@ -118,6 +146,7 @@ export const getInvoiceItemTotal = (data: {
   quantity: number;
   taxType?: InvoiceItemTaxType;
   includeTax?: boolean;
+  itemIndex?: number;
   invoiceItems: InvoiceItem[];
   discountType?: DiscountType;
   discountAmount?: number;
@@ -129,23 +158,21 @@ export const getInvoiceItemTotal = (data: {
     includeTax = true,
     taxRate,
     taxType,
+    itemIndex,
     invoiceItems,
     discountType,
     discountAmount = 0,
     discountPercent = 0
   } = data;
   const unitTotal = unitPrice * quantity;
-  let discount = 0;
-  const subTotal =
-    invoiceItems.reduce((sum, item) => {
-      return sum + Number(item.invoiceItemSnapshot.unitPriceCents) * Number(item.quantity);
-    }, 0) ?? 0;
-
-  const totalDiscount = calcDiscount({ subTotal, discountType, discountAmount, discountPercent });
-
-  if (subTotal > 0 && totalDiscount > 0) {
-    discount = Math.round((unitTotal / subTotal) * totalDiscount);
-  }
+  const discount = getItemDiscount({
+    unitTotal,
+    itemIndex,
+    invoiceItems,
+    discountType,
+    discountAmount,
+    discountPercent
+  });
 
   const taxableAmount = unitTotal - discount;
   const tax = includeTax ? calcTax(taxableAmount, taxRate, taxType) : 0;
@@ -180,12 +207,11 @@ export const getInvoiceTotal = (data: {
     includeTax = true
   } = data;
 
-  const subTotal =
-    invoiceItems.reduce((sum, item) => {
-      return sum + Number(item.invoiceItemSnapshot.unitPriceCents) * Number(item.quantity);
-    }, 0) ?? 0;
+  const itemAmounts = getItemAmounts(invoiceItems);
+  const subTotal = itemAmounts.reduce((sum, amount) => sum + amount, 0);
 
-  const totalDiscount = calcDiscount({ subTotal, discountType, discountAmount, discountPercent });
+  const totalDiscount = Math.round(calcDiscount({ subTotal, discountType, discountAmount, discountPercent }));
+  const itemDiscounts = allocateDiscount(itemAmounts, totalDiscount);
   const afterDiscount = subTotal - totalDiscount;
   const totalSurcharge = calcSurcharge({
     subTotal: afterDiscount,
@@ -196,13 +222,8 @@ export const getInvoiceTotal = (data: {
 
   const taxInvoice = calcTax(afterDiscount, taxRate, taxType);
   let taxItems = 0;
-  invoiceItems.map(item => {
-    const unitTotal = Number(item.invoiceItemSnapshot.unitPriceCents) * Number(item.quantity);
-    let discount = 0;
-    if (subTotal > 0 && totalDiscount > 0) {
-      discount = Math.round((unitTotal / subTotal) * totalDiscount);
-    }
-    const taxableAmount = unitTotal - discount;
+  invoiceItems.forEach((item, index) => {
+    const taxableAmount = itemAmounts[index] - itemDiscounts[index];
     if (item.taxType !== InvoiceItemTaxType.inclusive) taxItems += calcTax(taxableAmount, item.taxRate, item.taxType);
   });
   const tax = includeTax ? taxInvoice + taxItems : 0;
@@ -479,7 +500,7 @@ export const getFinancialData = (data: {
   let isInclusive = false;
   let subTotalAmount = 0;
   let totalItemTaxAmount = 0;
-  invoiceItems?.forEach(item => {
+  invoiceItems?.forEach((item, index) => {
     const subTotal = getInvoiceItemTotal({
       taxRate: item.taxRate,
       unitPrice: Number(item.invoiceItemSnapshot.unitPriceCents),
@@ -493,6 +514,7 @@ export const getFinancialData = (data: {
       unitPrice: Number(item.invoiceItemSnapshot.unitPriceCents),
       quantity: Number(item.quantity),
       taxType: item.taxType,
+      itemIndex: index,
       invoiceItems,
       discountType,
       discountAmount,
@@ -510,12 +532,14 @@ export const getFinancialData = (data: {
     isInclusive = true;
   }
 
-  const calculatedDiscountAmount = calcDiscount({
-    subTotal: subTotalAmount,
-    discountAmount,
-    discountPercent,
-    discountType
-  });
+  const calculatedDiscountAmount = Math.round(
+    calcDiscount({
+      subTotal: subTotalAmount,
+      discountAmount,
+      discountPercent,
+      discountType
+    })
+  );
   const totalAmountAfterDiscount = subTotalAmount - calculatedDiscountAmount;
 
   const calculatedSurchargeAmount = calcSurcharge({
@@ -606,6 +630,7 @@ export const getItemFinancialData = (data: {
   quantity: number;
   taxType?: InvoiceItemTaxType;
   taxRate: number;
+  itemIndex?: number;
   invoiceItems: InvoiceItem[];
   discountType?: DiscountType;
   discountAmount?: number;
@@ -624,6 +649,7 @@ export const getItemFinancialData = (data: {
     quantity,
     taxType,
     taxRate,
+    itemIndex,
     invoiceItems
   } = data;
 
@@ -647,6 +673,7 @@ export const getItemFinancialData = (data: {
     unitPrice: unitPrice,
     quantity: quantity,
     taxType: taxType,
+    itemIndex,
     invoiceItems,
     discountType,
     discountAmount,
