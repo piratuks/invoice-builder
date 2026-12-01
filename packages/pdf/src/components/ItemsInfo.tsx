@@ -447,6 +447,7 @@ const ItemsInfoComponent: FC<Props> = ({
             quantity: Number(quantity),
             taxType,
             taxRate,
+            itemIndex: index1,
             invoiceItems: invoiceForm?.invoiceItems ?? [],
             discountType: invoiceForm?.discountType,
             discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),

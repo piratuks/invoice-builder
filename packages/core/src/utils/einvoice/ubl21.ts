@@ -15,12 +15,7 @@ import { DateFormat, EInvoice } from '@invoice-builder/contracts';
 import type { CalculatedInvoice } from '../../types/einvoice';
 import type { InvoiceRow } from '../../types/invoice';
 import { formatDate, formatXml, splitAddress, xmlEscape } from './helperFunctions';
-import {
-  calculateDiscount,
-  calculateInvoiceTotals,
-  getInvoiceItemAmount,
-  getTotalAmountPaidCents
-} from './invoiceFunctions';
+import { calculateInvoiceTotals, getTotalAmountPaidCents } from './invoiceFunctions';
 
 const amountTag = (name: string, n: number, currency: string): string => {
   return `<cbc:${name} currencyID="${xmlEscape(currency)}">${n.toFixed(2)}</cbc:${name}>`;
@@ -34,86 +29,24 @@ const decimals4 = (n: number): string => {
   return (Math.round(n * 10000) / 10000).toFixed(4);
 };
 
-const getVatGroups = (invoice: InvoiceRow): { rate: number; taxable: number }[] => {
+// The per-rate allowance is the sum of the line discount shares at that rate,
+// so each rate's taxable amount matches its lines minus its allowance (BR-S-08).
+const allocateDiscountByVat = (invoice: InvoiceRow, calc: CalculatedInvoice): { rate: number; amount: number }[] => {
   const groups = new Map<number, number>();
 
-  const totalGross = invoice.invoiceItems.reduce((sum, item) => sum + getInvoiceItemAmount(item), 0);
-
-  invoice.invoiceItems.forEach(item => {
-    const rate = item.taxType != undefined ? item.taxRate : invoice.taxRate;
-
-    const lineGross = getInvoiceItemAmount(item);
-    const discountCents = totalGross
-      ? Math.round((lineGross / totalGross) * calculateDiscount(totalGross, invoice))
-      : 0;
-
-    const lineNet = lineGross - discountCents;
-
-    if (groups.has(rate)) {
-      groups.set(rate, groups.get(rate)! + lineNet);
-    } else {
-      groups.set(rate, lineNet);
-    }
+  calc.lines.forEach(line => {
+    groups.set(line.taxRate, (groups.get(line.taxRate) ?? 0) + line.discountAmount);
   });
 
-  return Array.from(groups.entries()).map(([rate, taxable]) => ({
+  return Array.from(groups.entries()).map(([rate, discountCents]) => ({
     rate,
-    taxable
+    amount: discountCents / invoice.invoiceCurrencySnapshot!.currencySubunit
   }));
 };
 
-const allocateDiscountByVat = (invoice: InvoiceRow, discountCents: number): { rate: number; amount: number }[] => {
-  if (!discountCents) return [];
-
-  const groups = getVatGroups(invoice);
-
-  if (groups.length <= 1) {
-    return [
-      {
-        rate: groups[0]?.rate ?? invoice.taxRate ?? 0,
-        amount: discountCents / invoice.invoiceCurrencySnapshot!.currencySubunit
-      }
-    ];
-  }
-
-  const totalTaxable = groups.reduce((sum, g) => sum + g.taxable, 0);
-  return groups.map((g, index) => {
-    if (index === groups.length - 1) {
-      const allocatedSoFar = groups
-        .slice(0, index)
-        .reduce((sum, prev) => sum + (discountCents * prev.taxable) / totalTaxable, 0);
-      return {
-        rate: g.rate,
-        amount: (discountCents - allocatedSoFar) / invoice.invoiceCurrencySnapshot!.currencySubunit
-      };
-    }
-    return {
-      rate: g.rate,
-      amount: (discountCents * g.taxable) / totalTaxable / invoice.invoiceCurrencySnapshot!.currencySubunit
-    };
-  });
-};
-
-const getXMLDiscount = (invoice: InvoiceRow, discountCents: number) => {
-  const allocations = allocateDiscountByVat(invoice, discountCents).sort((a, b) => a.rate - b.rate);
-  let runningTotal = 0;
-  const rounded = allocations.map((d, index) => {
-    if (index === allocations.length - 1) {
-      return d;
-    }
-
-    const roundedAmount = Math.round(d.amount * 100) / 100;
-    runningTotal += roundedAmount;
-
-    return { ...d, amount: roundedAmount };
-  });
-  const targetTotal = Math.round(discountCents) / invoice.invoiceCurrencySnapshot!.currencySubunit;
-  const remainder = +(targetTotal - runningTotal).toFixed(2);
-  rounded[rounded.length - 1] = {
-    ...rounded[rounded.length - 1],
-    amount: remainder
-  };
-  return rounded
+const getXMLDiscount = (invoice: InvoiceRow, calc: CalculatedInvoice) => {
+  return allocateDiscountByVat(invoice, calc)
+    .sort((a, b) => a.rate - b.rate)
     .filter(d => d.amount > 0)
     .map(
       d => `
@@ -138,7 +71,7 @@ const getAllowances = (invoice: InvoiceRow, calc: CalculatedInvoice) => {
   const shippingAmount = Number(invoice.shippingFeeCents) / invoice.invoiceCurrencySnapshot!.currencySubunit;
   const surchargeAmount = Number(calc.surchargeTotal) / invoice.invoiceCurrencySnapshot!.currencySubunit;
 
-  const discountXml = getXMLDiscount(invoice, calc.discountTotal);
+  const discountXml = getXMLDiscount(invoice, calc);
 
   return `
     ${discountXml}

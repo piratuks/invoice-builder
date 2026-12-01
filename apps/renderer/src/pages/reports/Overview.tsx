@@ -119,7 +119,7 @@ const OverviewComponent: FC<Props> = ({ reportDateType, groupedMeta, dates, curr
     const itemSalesData = Object.values(
       filteredInvoices.reduce(
         (acc, inv) => {
-          inv.invoiceItems.forEach(item => {
+          inv.invoiceItems.forEach((item, index) => {
             const name = item.invoiceItemSnapshot.itemName;
             const quantity = item.quantity;
             const itemTotalAmountCents = getInvoiceItemTotal({
@@ -128,6 +128,7 @@ const OverviewComponent: FC<Props> = ({ reportDateType, groupedMeta, dates, curr
               quantity: Number(quantity),
               taxType: item.taxType,
               includeTax: true,
+              itemIndex: index,
               invoiceItems: inv.invoiceItems,
               discountType: inv.discountType,
               discountAmount: Number(inv.discountAmountCents),

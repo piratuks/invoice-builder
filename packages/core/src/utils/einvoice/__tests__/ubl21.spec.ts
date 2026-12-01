@@ -67,6 +67,9 @@ const baseInvoice = (overrides: Partial<InvoiceRow> = {}): InvoiceRow =>
     ...overrides
   }) as unknown as InvoiceRow;
 
+const amounts = (xml: string, tag: string): string[] =>
+  Array.from(xml.matchAll(new RegExp(`<cbc:${tag} currencyID="EUR">([^<]+)<`, 'g')), m => m[1]);
+
 describe('generateUBLInvoiceXML', () => {
   it('generates valid UBL 2.1 PEPPOL XML with multiple VAT groups, discount, surcharge and shipping', () => {
     const xml = generateUBLInvoiceXML(baseInvoice(), EInvoice.ubl21);
@@ -213,6 +216,108 @@ describe('generateUBLInvoiceXML', () => {
       EInvoice.ubl21
     );
     expect(deducted).toContain('<cac:TaxTotal>');
+  });
+
+  it.each([
+    {
+      name: 'a fixed discount that does not split evenly',
+      items: [
+        { quantity: '1', price: '5000' },
+        { quantity: '1', price: '5000' }
+      ],
+      discount: { discountType: DiscountType.fixed, discountAmountCents: '555' },
+      prices: ['50.0000', '50.0000'],
+      payable: '112.40'
+    },
+    {
+      name: 'a fixed discount over three lines',
+      items: [
+        { quantity: '1', price: '1000' },
+        { quantity: '1', price: '1000' },
+        { quantity: '1', price: '1000' }
+      ],
+      discount: { discountType: DiscountType.fixed, discountAmountCents: '1000' },
+      prices: ['10.0000', '10.0000', '10.0000'],
+      payable: '23.80'
+    },
+    {
+      name: 'a percentage discount',
+      items: [
+        { quantity: '1', price: '1005' },
+        { quantity: '1', price: '1005' }
+      ],
+      discount: { discountType: DiscountType.percentage, discountPercent: 10 },
+      prices: ['10.0500', '10.0500'],
+      payable: '21.53'
+    }
+  ])('keeps line prices and totals with $name', ({ items, discount, prices, payable }) => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        ...discount,
+        shippingFeeCents: '0',
+        surchargeAmountCents: '0',
+        invoicePayments: [],
+        invoiceItems: items.map((line, idx) => ({
+          itemId: idx + 1,
+          quantity: line.quantity,
+          taxRate: 19,
+          taxType: InvoiceItemTaxType.exclusive,
+          invoiceItemSnapshot: {
+            parentInvoiceItemId: idx + 1,
+            itemName: 'Widget',
+            unitPriceCents: line.price,
+            unitName: 'each'
+          }
+        })) as unknown as InvoiceRow['invoiceItems']
+      }),
+      EInvoice.ubl21
+    );
+    expect(amounts(xml, 'PriceAmount')).toEqual(prices);
+    expect(amounts(xml, 'PayableAmount')).toEqual([payable]);
+  });
+
+  it('keeps each VAT rate taxable amount equal to its lines minus its discount (BR-S-08)', () => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        discountType: DiscountType.fixed,
+        discountAmountCents: '555',
+        shippingFeeCents: '0',
+        surchargeAmountCents: '0',
+        invoicePayments: [],
+        invoiceItems: [
+          {
+            itemId: 1,
+            quantity: '1',
+            taxRate: 19,
+            taxType: InvoiceItemTaxType.exclusive,
+            invoiceItemSnapshot: {
+              parentInvoiceItemId: 1,
+              itemName: 'Widget',
+              unitPriceCents: '1000',
+              unitName: 'each'
+            }
+          },
+          {
+            itemId: 2,
+            quantity: '1',
+            taxRate: 7,
+            taxType: InvoiceItemTaxType.exclusive,
+            invoiceItemSnapshot: {
+              parentInvoiceItemId: 2,
+              itemName: 'Gadget',
+              unitPriceCents: '1000',
+              unitName: 'each'
+            }
+          }
+        ] as unknown as InvoiceRow['invoiceItems']
+      }),
+      EInvoice.ubl21
+    );
+    expect(amounts(xml, 'LineExtensionAmount')).toEqual(['20.00', '10.00', '10.00']);
+    // allowances: 7 %, 19 %
+    expect(amounts(xml, 'Amount')).toEqual(['2.77', '2.78']);
+    // tax subtotals: 19 %, 7 %
+    expect(amounts(xml, 'TaxableAmount')).toEqual(['7.22', '7.23']);
   });
 
   it('throws when required PEPPOL fields are missing', () => {

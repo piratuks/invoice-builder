@@ -340,6 +340,53 @@ describe('getItemFinancialData', () => {
   });
 });
 
+describe('invoice discount split over several items', () => {
+  const items = [
+    item({
+      quantity: '1',
+      taxRate: 19,
+      invoiceItemSnapshot: { ...item().invoiceItemSnapshot, unitPriceCents: '5000' }
+    }),
+    item({
+      itemId: 2,
+      quantity: '1',
+      taxRate: 19,
+      invoiceItemSnapshot: { ...item().invoiceItemSnapshot, unitPriceCents: '5000' }
+    })
+  ];
+  const discount = { discountType: DiscountType.fixed, discountAmount: 555 };
+  const currency = {
+    storeSettings: { amountFormat: AmountFormat.enUS } as Settings,
+    currencySymbol: '$',
+    currencyCode: 'USD',
+    currencySubunit: 100,
+    currencyFormat: CurrencyFormat.symbolAmount
+  };
+
+  it('gives the items discount shares that add up to the invoice discount', () => {
+    const shares = items.map(
+      (invoiceItem, index) =>
+        getItemFinancialData({
+          ...currency,
+          ...discount,
+          unitPrice: 5000,
+          quantity: 1,
+          taxRate: 19,
+          taxType: InvoiceItemTaxType.exclusive,
+          itemIndex: index,
+          invoiceItems: items
+        }).itemDiscountAmount
+    );
+    expect(shares).toEqual([2.78, 2.77]);
+  });
+
+  it('computes the invoice total from those shares', () => {
+    expect(getInvoiceTotal({ taxRate: 0, invoiceItems: items, ...discount })).toBeCloseTo(11239.55);
+    const result = getFinancialData({ ...currency, ...discount, invoiceItems: items, taxRate: 0, invoicePayments: [] });
+    expect(result.totalAmountFormatted).toBe('$112.40');
+  });
+});
+
 describe('aggregateInvoicesByCurrency', () => {
   const baseInvoice = (overrides: Partial<Invoice> = {}): Invoice =>
     ({

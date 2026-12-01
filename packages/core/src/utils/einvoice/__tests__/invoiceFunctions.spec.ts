@@ -97,7 +97,7 @@ describe('aggregateVat', () => {
 
 describe('calculateInvoiceLine', () => {
   it('computes exclusive tax with a discount portion', () => {
-    const result = calculateInvoiceLine(item(), 200, 2000, 0, InvoiceTaxType.exclusive);
+    const result = calculateInvoiceLine(item(), 200, 0, InvoiceTaxType.exclusive);
     expect(result.grossAmount).toBe(2000);
     expect(result.discountAmount).toBe(200);
     expect(result.lineAmount).toBe(1800);
@@ -109,7 +109,6 @@ describe('calculateInvoiceLine', () => {
     const result = calculateInvoiceLine(
       item({ taxType: InvoiceItemTaxType.inclusive }),
       0,
-      2000,
       0,
       InvoiceTaxType.inclusive
     );
@@ -117,18 +116,18 @@ describe('calculateInvoiceLine', () => {
   });
 
   it('computes deducted tax as negative when invoice-level type is deducted', () => {
-    const result = calculateInvoiceLine(item({ taxType: undefined }), 0, 2000, 10, InvoiceTaxType.deducted);
+    const result = calculateInvoiceLine(item({ taxType: undefined }), 0, 10, InvoiceTaxType.deducted);
     expect(result.taxAmount).toBeLessThan(0);
   });
 
   it('defaults to zero tax and category Z when there is no tax type', () => {
-    const result = calculateInvoiceLine(item({ taxType: undefined, taxRate: 0 }), 0, 2000, 0, undefined);
+    const result = calculateInvoiceLine(item({ taxType: undefined, taxRate: 0 }), 0, 0, undefined);
     expect(result.taxAmount).toBe(0);
     expect(result.taxCategoryId).toBe('Z');
   });
 
   it('falls back to the invoice tax rate when the item has no tax type', () => {
-    const result = calculateInvoiceLine(item({ taxType: undefined }), 0, 2000, 15, InvoiceTaxType.exclusive);
+    const result = calculateInvoiceLine(item({ taxType: undefined }), 0, 15, InvoiceTaxType.exclusive);
     expect(result.taxRate).toBe(15);
   });
 });
