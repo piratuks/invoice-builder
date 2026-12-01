@@ -146,7 +146,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.14.0",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^5.5.0",
     "jsdom": "^31.0.1",
     "prettier": "^3.9.8",
     "rimraf": "^6.1.3",
