@@ -320,6 +320,30 @@ describe('generateUBLInvoiceXML', () => {
     expect(amounts(xml, 'TaxableAmount')).toEqual(['7.22', '7.23']);
   });
 
+  it('keeps the allowance when the lines add up to zero', () => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        discountType: DiscountType.fixed,
+        discountAmountCents: '500',
+        shippingFeeCents: '0',
+        surchargeAmountCents: '0',
+        invoicePayments: [],
+        invoiceItems: [
+          {
+            itemId: 1,
+            quantity: '1',
+            taxRate: 19,
+            taxType: InvoiceItemTaxType.exclusive,
+            invoiceItemSnapshot: { parentInvoiceItemId: 1, itemName: 'Widget', unitPriceCents: '0', unitName: 'each' }
+          }
+        ] as unknown as InvoiceRow['invoiceItems']
+      }),
+      EInvoice.ubl21
+    );
+    expect(amounts(xml, 'Amount')).toEqual(['5.00']);
+    expect(amounts(xml, 'AllowanceTotalAmount')).toEqual(['5.00']);
+  });
+
   it('throws when required PEPPOL fields are missing', () => {
     expect(() => generateUBLInvoiceXML(baseInvoice({ dueDate: undefined }), EInvoice.ubl21)).toThrow(
       'error.peppolDueDate'
