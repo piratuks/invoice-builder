@@ -320,6 +320,33 @@ describe('generateUBLInvoiceXML', () => {
     expect(amounts(xml, 'TaxableAmount')).toEqual(['7.22', '7.23']);
   });
 
+  it('keeps line prices equal with tax-inclusive lines and a discount', () => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        discountType: DiscountType.fixed,
+        discountAmountCents: '100',
+        shippingFeeCents: '0',
+        surchargeAmountCents: '0',
+        invoicePayments: [],
+        invoiceItems: [1, 2].map(idx => ({
+          itemId: idx,
+          quantity: '1',
+          taxRate: 19,
+          taxType: InvoiceItemTaxType.inclusive,
+          invoiceItemSnapshot: {
+            parentInvoiceItemId: idx,
+            itemName: 'Widget',
+            unitPriceCents: '1000',
+            unitName: 'each'
+          }
+        })) as unknown as InvoiceRow['invoiceItems']
+      }),
+      EInvoice.ubl21
+    );
+    expect(amounts(xml, 'LineExtensionAmount')).toEqual(['16.96', '8.48', '8.48']);
+    expect(amounts(xml, 'PriceAmount')).toEqual(['8.4800', '8.4800']);
+  });
+
   it('keeps the allowance when the lines add up to zero', () => {
     const xml = generateUBLInvoiceXML(
       baseInvoice({
