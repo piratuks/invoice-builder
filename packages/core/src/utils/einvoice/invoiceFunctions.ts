@@ -78,9 +78,13 @@ export const calculateInvoiceTotals = (invoice: InvoiceRow): CalculatedInvoice =
   const surchargeCents = calculateSurcharge(totalGrossCents - discountCents, invoice);
 
   const discountShares = allocateDiscount(grossAmounts, discountCents);
-  const lines = invoice.invoiceItems.map((line, index) =>
-    calculateInvoiceLine(line, discountShares[index], invoice.taxRate, invoice.taxType)
-  );
+  // Round each line's net amount to whole cents (EN 16931 sums the rounded
+  // lines, BR-CO-10) and keep the line's net plus tax unchanged.
+  const lines = invoice.invoiceItems.map((line, index) => {
+    const calculated = calculateInvoiceLine(line, discountShares[index], invoice.taxRate, invoice.taxType);
+    const lineAmount = Math.round(calculated.lineAmount);
+    return { ...calculated, lineAmount, taxAmount: calculated.taxAmount + calculated.lineAmount - lineAmount };
+  });
 
   const subtotalNet = lines.reduce((sum, l) => sum + l.lineAmount, 0);
   const taxTotal = lines.reduce((sum, l) => sum + l.taxAmount, 0);

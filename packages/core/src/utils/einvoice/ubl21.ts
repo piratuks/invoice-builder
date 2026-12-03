@@ -356,13 +356,6 @@ const getXMLLines = (invoice: InvoiceRow, calc: CalculatedInvoice) => {
     return { ...l, quantity, lineAmount, price };
   });
 
-  const sumLines = lines.reduce((sum, l) => sum + l.lineAmount, 0);
-  const net = (calc.subtotalNet + calc.discountTotal) / c.currencySubunit;
-  const diff = Number(decimals2(net)) - sumLines;
-
-  lines[lines.length - 1].lineAmount += diff;
-  lines[lines.length - 1].price = lines[lines.length - 1].lineAmount / lines[lines.length - 1].quantity;
-
   return lines
     .map(
       (l, idx) => `
