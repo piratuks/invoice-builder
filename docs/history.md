@@ -3,6 +3,12 @@ slug: /changelog
 title: Changelog
 ---
 
+## [DATE], version [VERSION]
+
+Bug fixes
+
+- Fixed UBL/PEPPOL/XRechnung rounding for invoice discounts and tax-inclusive lines, ensuring line shares, allowances, totals, and per-VAT amounts add up consistently and that zero-value line totals can still represent a fixed discount correctly.
+
 ## 2026-11-13, version 3.3.0
 
 New features & improvements
