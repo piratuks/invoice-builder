@@ -27,7 +27,6 @@ import { useTranslation } from 'react-i18next';
 import { ReportDateType } from '@invoice-builder/pdf/reportDateType';
 import { ReportRangeType } from '../../shared/enums/reportRangeType';
 import type { InvoicesByCurrency } from '../../shared/types/invoice';
-import { toUTCISOString } from '@invoice-builder/pdf/formatFunctions';
 import { useAppSelector } from '../../state/configureStore';
 import { selectSettings } from '../../state/pageSlice';
 import { RangeSetter } from './Modals/RangeSetter';
@@ -168,12 +167,10 @@ const HeaderComponent: FC<Props> = ({
 
   useEffect(() => {
     const range = getRangeForPreset(internalValue);
-    const fromUTC = toUTCISOString(range.from);
-    const toUTC = toUTCISOString(range.to);
 
     setDates({
-      from: fromUTC,
-      to: toUTC
+      from: range.from.toISOString(),
+      to: range.to.toISOString()
     });
   }, [internalValue, getRangeForPreset]);
 
