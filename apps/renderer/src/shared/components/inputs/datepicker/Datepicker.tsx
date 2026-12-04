@@ -49,7 +49,7 @@ export const Datepicker: React.FC<Props> = ({
         views={['year', 'month', 'day']}
         openTo="day"
         label={label}
-        value={currValue ? dayjs.utc(currValue) : null}
+        value={currValue ? dayjs(currValue) : null}
         format={format.toUpperCase()}
         onChange={newValue => {
           if (!newValue) {

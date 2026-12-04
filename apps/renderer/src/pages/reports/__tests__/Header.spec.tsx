@@ -31,6 +31,22 @@ describe('reports Header', () => {
     expect(new Date(from).getTime()).toBeLessThan(new Date(to).getTime());
   });
 
+  it('sends the range as local midnight, the same instants invoices are stored as', async () => {
+    const originalTZ = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+    try {
+      const onDateChange = vi.fn();
+      render(<Header currencies={{}} onDateChange={onDateChange} />, { wrapper });
+
+      await waitFor(() => expect(onDateChange).toHaveBeenCalled());
+      const [{ from }] = onDateChange.mock.calls[onDateChange.mock.calls.length - 1];
+      const start = new Date(from);
+      expect([start.getHours(), start.getMinutes()]).toEqual([0, 0]);
+    } finally {
+      process.env.TZ = originalTZ;
+    }
+  });
+
   it('selects the first available currency automatically and reports it', async () => {
     const onCurrencyChange = vi.fn();
     const currencies: InvoicesByCurrency = {
