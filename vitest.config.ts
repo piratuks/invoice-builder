@@ -46,6 +46,7 @@ export default defineConfig({
     tsconfigPaths: true,
     alias: {
       '@': path.join(rendererRoot, 'src'),
+      'monaco-editor': path.resolve(repositoryRoot, 'node_modules/monaco-editor/esm/vs/editor/editor.api.js'),
       '@monaco-editor-worker/editor': path.resolve(
         repositoryRoot,
         'node_modules/monaco-editor/esm/vs/editor/editor.worker.js'
