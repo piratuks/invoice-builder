@@ -1,5 +1,6 @@
 import { describe, beforeEach, it, expect, vi } from 'vitest';
 import { DatabaseType } from '@invoice-builder/contracts';
+import { Pool, type PoolConfig } from 'pg';
 
 import { createPostgresAdapter, createSqliteAdapter } from '../client';
 
@@ -39,6 +40,17 @@ describe('createPostgresAdapter', () => {
     activePool.current = pool;
     const adapter = createPostgresAdapter('postgres://localhost/db');
     expect(adapter.type).toBe(DatabaseType.postgre);
+  });
+
+  it('reads TIMESTAMP columns as UTC', () => {
+    const { pool } = makeMockPool();
+
+    activePool.current = pool;
+    createPostgresAdapter('postgres://localhost/db');
+    const config = vi.mocked(Pool).mock.calls[0][0] as PoolConfig;
+    const parse = config.types?.getTypeParser(1114, 'text') as (value: string) => Date;
+    expect(parse('2026-11-19 23:00:00')).toEqual(new Date('2026-11-19T23:00:00.000Z'));
+    expect(parse('2026-11-20 05:00:00.123')).toEqual(new Date('2026-11-20T05:00:00.123Z'));
   });
 
   it('runs an insert with RETURNING id and converts boolean params', async () => {

@@ -1,4 +1,4 @@
-import { Pool, type PoolClient, type PoolConfig } from 'pg';
+import { Pool, types, type CustomTypesConfig, type PoolClient, type PoolConfig } from 'pg';
 import sqlite3 from 'sqlite3';
 import { getBackendConfig } from '../config';
 import { DatabaseType } from '@invoice-builder/contracts';
@@ -68,11 +68,22 @@ export type PostgresPoolOptions = Pick<
 
 const getDefaultPostgresPoolOptions = (): PostgresPoolOptions => getBackendConfig().postgresPool;
 
+const TIMESTAMP_OID = 1114;
+
+// Dates are stored as UTC in TIMESTAMP (without time zone) columns, but node-postgres parses
+// TIMESTAMP as local time. Read it as UTC so a date comes back as it was written.
+const parseTimestampAsUtc = (value: string): Date => new Date(`${value.replace(' ', 'T')}Z`);
+
+const postgresTypes = {
+  getTypeParser: (oid: number, format?: 'text' | 'binary') =>
+    oid === TIMESTAMP_OID && format !== 'binary' ? parseTimestampAsUtc : types.getTypeParser(oid, format)
+} as CustomTypesConfig;
+
 export const createPostgresAdapter = (
   connectionString: string,
   options: Partial<PostgresPoolOptions> = {}
 ): DatabaseAdapter => {
-  const pool = new Pool({ connectionString, ...getDefaultPostgresPoolOptions(), ...options });
+  const pool = new Pool({ connectionString, types: postgresTypes, ...getDefaultPostgresPoolOptions(), ...options });
   if (typeof pool.on === 'function') {
     pool.on('error', error => {
       console.error('PostgreSQL pool error:', error);
