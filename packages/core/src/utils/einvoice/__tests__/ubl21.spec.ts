@@ -347,6 +347,53 @@ describe('generateUBLInvoiceXML', () => {
     expect(amounts(xml, 'PriceAmount')).toEqual(['8.4800', '8.4800']);
   });
 
+  it('writes a 3-decimal quantity so quantity times price matches the line amount (PEPPOL-EN16931-R120)', () => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        discountPercent: 0,
+        shippingFeeCents: '0',
+        surchargeAmountCents: '0',
+        invoicePayments: [],
+        invoiceItems: [
+          {
+            itemId: 1,
+            quantity: '0.333',
+            taxRate: 19,
+            taxType: InvoiceItemTaxType.exclusive,
+            invoiceItemSnapshot: {
+              parentInvoiceItemId: 1,
+              itemName: 'Consulting',
+              unitPriceCents: '15000',
+              unitName: 'h'
+            }
+          }
+        ] as unknown as InvoiceRow['invoiceItems']
+      }),
+      EInvoice.ubl21
+    );
+    const quantity = Number(/<cbc:InvoicedQuantity unitCode="EA">([^<]+)</.exec(xml)![1]);
+    const [, line] = amounts(xml, 'LineExtensionAmount');
+    const [price] = amounts(xml, 'PriceAmount');
+    expect(quantity).toBe(0.333);
+    expect(Math.abs(quantity * Number(price) - Number(line))).toBeLessThanOrEqual(0.02);
+  });
+
+  it('omits FinancialInstitutionBranch when the bank has no SWIFT code (PEPPOL-EN16931-R008)', () => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        invoiceBankSnapshot: {
+          accountNumber: 'DE89370400440532013000',
+          accountHolder: 'Acme & Co',
+          swiftCode: '',
+          bankName: 'Commerzbank'
+        } as InvoiceRow['invoiceBankSnapshot']
+      }),
+      EInvoice.ubl21
+    );
+    expect(xml).toContain('<cbc:ID>DE89370400440532013000</cbc:ID>');
+    expect(xml).not.toContain('FinancialInstitutionBranch');
+  });
+
   it('keeps the allowance when the lines add up to zero', () => {
     const xml = generateUBLInvoiceXML(
       baseInvoice({

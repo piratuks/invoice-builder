@@ -227,10 +227,10 @@ const getXMLPaymentMeans = (invoice: InvoiceRow) => {
       ${invoice.invoiceBankSnapshot.accountNumber ? `<cbc:ID>${xmlEscape(invoice.invoiceBankSnapshot.accountNumber)}</cbc:ID>` : ''}
       ${invoice.invoiceBankSnapshot.accountHolder ? `<cbc:Name>${xmlEscape(invoice.invoiceBankSnapshot.accountHolder)}</cbc:Name>` : ''}
       ${
-        invoice.invoiceBankSnapshot.swiftCode || invoice.invoiceBankSnapshot.bankName
+        invoice.invoiceBankSnapshot.swiftCode
           ? `
       <cac:FinancialInstitutionBranch>
-        ${invoice.invoiceBankSnapshot.swiftCode ? `<cbc:ID>${xmlEscape(invoice.invoiceBankSnapshot.swiftCode)}</cbc:ID>` : ''}
+        <cbc:ID>${xmlEscape(invoice.invoiceBankSnapshot.swiftCode)}</cbc:ID>
       </cac:FinancialInstitutionBranch>`
           : ''
       }
@@ -361,7 +361,7 @@ const getXMLLines = (invoice: InvoiceRow, calc: CalculatedInvoice) => {
       (l, idx) => `
         <cac:InvoiceLine>
           <cbc:ID>${idx + 1}</cbc:ID>
-          <cbc:InvoicedQuantity unitCode="EA">${decimals2(Number(invoice.invoiceItems[idx].quantity))}</cbc:InvoicedQuantity>
+          <cbc:InvoicedQuantity unitCode="EA">${decimals4(l.quantity)}</cbc:InvoicedQuantity>
           <cbc:LineExtensionAmount currencyID="${xmlEscape(c.currencyCode)}">${decimals2(l.lineAmount)}</cbc:LineExtensionAmount>
           <cac:Item>
             <cbc:Name>${xmlEscape(invoice.invoiceItems[idx].invoiceItemSnapshot!.itemName)}</cbc:Name>
