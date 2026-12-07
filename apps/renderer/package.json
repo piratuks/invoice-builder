@@ -30,7 +30,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-error-boundary": "^6.1.1",
-    "react-i18next": "^17.0.15",
+    "react-i18next": "^18.0.3",
     "react-image-crop": "^11.1.1",
     "react-number-format": "^5.4.5",
     "react-redux": "^9.3.0",
