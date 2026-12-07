@@ -14,7 +14,7 @@
     "@monaco-editor/react": "^4.7.0",
     "monaco-editor": "^0.53.0",
     "@mui/icons-material": "^9.5.0",
-    "@mui/material": "^9.4.0",
+    "@mui/material": "^9.6.0",
     "@mui/x-date-pickers": "^9.17.0",
     "@react-pdf/renderer": "4.9.0",
     "@reduxjs/toolkit": "^2.12.0",
