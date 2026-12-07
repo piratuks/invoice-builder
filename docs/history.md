@@ -3,11 +3,12 @@ slug: /changelog
 title: Changelog
 ---
 
-## [DATE], version [VERSION]
+## [DATE], version 3.3.1
 
 Bug fixes
 
 - Fixed UBL/PEPPOL/XRechnung rounding for invoice discounts and tax-inclusive lines, ensuring line shares, allowances, totals, and per-VAT amounts add up consistently and that zero-value line totals can still represent a fixed discount correctly.
+- Fixed Reports counting paid and closed invoices as overdue; only open invoices past their due date are now included in the overdue count.
 
 ## 2026-11-13, version 3.3.0
 
