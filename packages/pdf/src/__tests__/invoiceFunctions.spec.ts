@@ -421,4 +421,15 @@ describe('aggregateInvoicesByCurrency', () => {
     const result = aggregateInvoicesByCurrency([paid, unpaid], '2024-01-01', '2024-01-31', ReportDateType.paidAt);
     expect(result.USD.invoiceCount).toBe(1);
   });
+
+  it('counts only open invoices past their due date as overdue', () => {
+    const pastDue = { dueDate: '2024-02-15' };
+    const invoices = [
+      baseInvoice({ ...pastDue }),
+      baseInvoice({ ...pastDue, id: 2, status: InvoiceStatus.closed, invoicePayments: [] }),
+      baseInvoice({ ...pastDue, id: 3, status: InvoiceStatus.unpaid, invoicePayments: [] })
+    ];
+    const result = aggregateInvoicesByCurrency(invoices, '2024-01-01', '2024-01-31', ReportDateType.issuedAt);
+    expect(result.USD.overdueCount).toBe(1);
+  });
 });

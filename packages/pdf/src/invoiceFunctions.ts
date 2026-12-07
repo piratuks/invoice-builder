@@ -357,7 +357,8 @@ export const aggregateInvoicesByCurrency = (
     result[code].totalAmountPaid += totalAmountPaid;
     result[code].balanceDue += remaining;
     result[code].invoiceCount += 1;
-    result[code].overdueCount += daysLeft < 0 ? 1 : 0;
+    const isSettled = invoice.status === InvoiceStatus.paid || invoice.status === InvoiceStatus.closed;
+    result[code].overdueCount += !isSettled && daysLeft < 0 ? 1 : 0;
   });
 
   Object.values(result).forEach(group => {
