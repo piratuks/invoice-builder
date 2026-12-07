@@ -12,7 +12,7 @@
     "@invoice-builder/contracts": "*",
     "@invoice-builder/pdf": "*",
     "@monaco-editor/react": "^4.7.0",
-    "monaco-editor": "^0.53.0",
+    "monaco-editor": "^0.58.0",
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.6.0",
     "@mui/x-date-pickers": "^9.17.0",
