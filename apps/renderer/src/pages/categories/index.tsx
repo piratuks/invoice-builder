@@ -25,11 +25,11 @@ export const CategoriesPage: FC = () => {
   const excelTemplateData: Rows = [
     {
       name: 'Goods',
-      isArchived: false
+      isArchived: 0
     },
     {
       name: 'Services',
-      isArchived: false
+      isArchived: 0
     }
   ];
   const filters: Filter[] = [

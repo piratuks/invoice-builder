@@ -10,7 +10,8 @@ import { store } from '../../../../../state/configureStore';
 import { importExcel } from '../../../../utils/fileFunctions';
 import { CRUDPageRTK } from '../CRUDPageRTK';
 
-vi.mock('../../../../utils/fileFunctions', () => ({
+vi.mock('../../../../utils/fileFunctions', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../../utils/fileFunctions')>()),
   exportExcel: vi.fn(),
   importExcel: vi.fn()
 }));
@@ -49,6 +50,8 @@ beforeAll(() => {
 interface Entity {
   id: number;
   name: string;
+  amount?: string;
+  isArchived?: boolean;
 }
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -372,18 +375,18 @@ describe('CRUDPageRTK', () => {
     const user = userEvent.setup();
     const addBatchTrigger = vi.fn(async (arg: Entity[]) => ({ data: arg }));
     vi.mocked(importExcel).mockResolvedValue({
-      columns: ['name'],
-      rows: [{ name: 'Imported item' }]
+      columns: ['name', 'amount', 'isArchived'],
+      rows: [{ name: 'Imported item', amount: 5, isArchived: 'false' }]
     });
 
     const { container } = render(
       <CRUDPageRTK<Entity, Entity, Entity>
         {...baseProps}
         excelData={{
-          excelColumns: ['name'],
+          excelColumns: ['name', 'amount', 'isArchived'],
           excelFileName: 'entities',
           excelFormat: 'xlsx',
-          excelTemplateData: []
+          excelTemplateData: [{ name: 'Example', amount: '5', isArchived: 0 }]
         }}
         useRetrieve={useRetrieveWith([])}
         useAddBatch={mutationHook(addBatchTrigger)}
@@ -397,6 +400,8 @@ describe('CRUDPageRTK', () => {
     expect(fileInput).not.toBeNull();
     await user.upload(fileInput as HTMLInputElement, new File(['sheet'], 'entities.xlsx'));
 
-    await waitFor(() => expect(addBatchTrigger).toHaveBeenCalledWith([{ name: 'Imported item' }]));
+    await waitFor(() =>
+      expect(addBatchTrigger).toHaveBeenCalledWith([{ name: 'Imported item', amount: '5', isArchived: false }])
+    );
   });
 });

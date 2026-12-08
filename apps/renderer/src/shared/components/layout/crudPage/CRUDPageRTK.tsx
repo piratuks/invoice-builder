@@ -29,7 +29,7 @@ import { usePersistentSort } from '../../../hooks/persistent/usePersistentSort';
 import type { CustomOption } from '../../../types/customOption';
 import type { Rows } from '../../../types/excel';
 import type { Filter } from '../../../types/filter';
-import { exportExcel, importExcel } from '../../../utils/fileFunctions';
+import { exportExcel, importExcel, normalizeImportedRow } from '../../../utils/fileFunctions';
 import { filterAndSortArray } from '../../../utils/filterSortFunctions';
 import { FilterSortBar } from '../../controls/filterSortBar/FilterSortBar';
 import { ImportExportButton } from '../../controls/importExportButton/ImportExportButton';
@@ -101,7 +101,7 @@ interface Props<T, TAdd, TUpdate> {
   excelData?: {
     excelColumns: string[];
     excelFileName: string;
-    excelFormat: 'xlsx' | 'xls';
+    excelFormat: 'xlsx';
     excelTemplateData: Rows;
   };
   exportExcelHandler?: (data: T[]) => Promise<void>;
@@ -390,12 +390,13 @@ export const CRUDPageRTK = <T, TAdd, TUpdate>(props: Props<T, TAdd, TUpdate>) =>
   const onImportExcel = useCallback(
     async (file: File) => {
       const result = await importExcel(t, file);
+      const templateRow = excelData?.excelTemplateData[0];
       const normalizedRows: TAdd[] = [];
       const invalidRowNumbers: number[] = [];
 
       for (const [index, row] of result.rows.entries()) {
         try {
-          const normalized = await validateAndNormalize(row);
+          const normalized = await validateAndNormalize(normalizeImportedRow(row, templateRow));
           if (normalized && !isUpdate(normalized)) {
             normalizedRows.push(normalized as TAdd);
           } else {
@@ -420,7 +421,7 @@ export const CRUDPageRTK = <T, TAdd, TUpdate>(props: Props<T, TAdd, TUpdate>) =>
       setSelectedItem(undefined);
       if (batchResult.error) reportError(batchResult.error);
     },
-    [t, validateAndNormalize, dispatch, isUpdate, addBatchTrigger, reportError]
+    [t, excelData, validateAndNormalize, dispatch, isUpdate, addBatchTrigger, reportError]
   );
 
   const showExcelButtons = useCallback(() => {

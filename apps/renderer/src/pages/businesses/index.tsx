@@ -53,7 +53,7 @@ export const BusinessesPage = () => {
       website: 'https://acme.com',
       additional: 'AC',
       description: 'Some description',
-      isArchived: false,
+      isArchived: 0,
       peppolEndpointId: '0192',
       countryCode: 'GB',
       code: undefined,
@@ -70,7 +70,7 @@ export const BusinessesPage = () => {
       phone: '+14155552671',
       website: 'https://beta.com',
       additional: 'BI',
-      isArchived: true,
+      isArchived: 1,
       peppolEndpointId: '0192',
       countryCode: 'GB',
       peppolEndpointSchemeId: '123456785'
