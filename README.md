@@ -18,7 +18,7 @@
 <a href="https://trendshift.io/repositories/17939?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-17939" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/17939/daily?language=TypeScript" alt="piratuks%2Finvoice-builder | Trendshift" width="250" height="55"/></a>
 <!-- markdownlint-enable MD033 -->
 
-Invoice Builder is an **offline-first, open-source invoicing and quoting application** for freelancers and small businesses. No accounts, no cloud, no subscriptions - your data stays on your machine in a database file you own, with an optional self-hosted web/Docker mode for multi-device access.
+Invoice Builder is an **offline-first, open-source invoicing and quoting application** for freelancers and small businesses. Create and manage invoices, quotes, clients, items, and financial records in a database you own, with no account or subscription required. Run it locally on desktop or self-host it with Docker for multi-device access.
 
 > **⚠️ One-time upgrade notice for version 3.0.2**
 > Before upgrading, back up each existing database and make sure it completed migrations through version 2.10.0. Version 3.0.2 initializes new databases from a consolidated schema and does not include the historical migration chain, so databases with incomplete migrations are not upgraded. This applies to Electron, manual, and web/Docker upgrades.
@@ -29,9 +29,10 @@ Invoice Builder is an **offline-first, open-source invoicing and quoting applica
 
 ## What it does
 
-- Create and manage **Invoices** and **Quotes** with live PDF preview, A4/Letter formats, and a drag-and-drop Visual Layout Builder
+- Create and manage **Invoices** and **Quotes** with live PDF preview, A4/Letter formats, style profiles, and a drag-and-drop Visual Layout Builder
 - Manage Businesses, Clients, Banks, Items, Categories, Units, and Currencies, each with XLSX import/export
 - Flexible financials: surcharges, discounts, shipping, inclusive/exclusive tax, partial payments, and document states
+- Review reports and charts by currency and time period, and turn accepted quotes into invoices
 - Export invoices as UBL 2.1 / Peppol BIS Billing 3.0 or XRechnung XML for compliant e-invoicing
 - Native receipt printing (desktop) and browser print-to-PDF receipts (web/Docker)
 - Full database backup/restore, JSON export/import, and per-document data snapshots for historical accuracy
