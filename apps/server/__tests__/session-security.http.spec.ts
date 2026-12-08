@@ -105,7 +105,7 @@ describe('webserver HTTP session security', () => {
     await expect(response.json()).resolves.toMatchObject({ key: 'error.rateLimiter' });
   });
 
-  it('rejects unauthorized workspace access', async () => {
+  it('treats a session from a different workspace as expired', async () => {
     const { issueSession } = await import('../session');
     const session = await issueSession('workspace-a');
     const response = await request(await createProtectedApp(), {
@@ -113,8 +113,8 @@ describe('webserver HTTP session security', () => {
       'x-workspace-id': 'workspace-b'
     });
 
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ key: 'error.workspaceAccessDenied' });
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ key: 'error.sessionExpired' });
   });
 
   it('does not allow database selection to overwrite another session', async () => {
