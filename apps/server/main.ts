@@ -31,19 +31,17 @@ app.use(express.json({ limit: '50mb' }));
 export const sessionDatabaseMiddleware = async (req: Request, _res: Response, next: NextFunction) => {
   try {
     const token = getSessionTokenFromRequest(req);
-    const session = token ? await authenticateSession(token) : undefined;
+    const requestedWorkspaceId =
+      typeof req.headers['x-workspace-id'] === 'string' ? req.headers['x-workspace-id'] : undefined;
+    const session = token ? await authenticateSession(token, undefined, requestedWorkspaceId) : undefined;
 
+    // A cookie from a different browser workspace is stale for this request.
+    // Bootstrap can proceed without it and replace it once a database is selected.
     if (token && !session && !isDatabaseBootstrapRequest(req)) {
       _res.status(401).json({ success: false, key: 'error.sessionExpired' });
       return;
     }
 
-    const requestedWorkspaceId =
-      typeof req.headers['x-workspace-id'] === 'string' ? req.headers['x-workspace-id'] : undefined;
-    if (session && requestedWorkspaceId && requestedWorkspaceId !== session.workspaceId) {
-      _res.status(403).json({ success: false, key: 'error.workspaceAccessDenied' });
-      return;
-    }
     const requestedDatabaseKey =
       typeof req.headers['x-database-key'] === 'string' ? req.headers['x-database-key'] : undefined;
     if (session?.databaseKey && requestedDatabaseKey && requestedDatabaseKey !== session.databaseKey) {

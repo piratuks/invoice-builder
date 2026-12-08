@@ -84,9 +84,13 @@ export const getSession = async (token?: string, db?: DatabaseAdapter): Promise<
 
 const findDatabaseKey = (db: DatabaseAdapter) => [...sessions.values()].find(context => context.db === db)?.databaseKey;
 
-export const authenticateSession = async (token?: string, db?: DatabaseAdapter): Promise<WebSession | undefined> => {
+export const authenticateSession = async (
+  token?: string,
+  db?: DatabaseAdapter,
+  workspaceId?: string
+): Promise<WebSession | undefined> => {
   const session = await getSession(token, db);
-  if (!session) return undefined;
+  if (!session || (workspaceId && session.workspaceId !== workspaceId)) return undefined;
   const now = new Date().toISOString();
   session.lastAccessAt = now;
   session.expiresAt = new Date(Date.now() + sessionTtlMs).toISOString();

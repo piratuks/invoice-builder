@@ -159,5 +159,11 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.0",
     "wait-on": "^9.0.5"
+  },
+  "allowScripts": {
+    "core-js@3.50.0": true,
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.28.2": true,
+    "sqlite3@6.0.1": true
   }
 }
