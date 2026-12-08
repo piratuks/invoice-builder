@@ -26,11 +26,11 @@ export const UnitsPage: FC = () => {
   const excelTemplateData: Rows = [
     {
       name: 'pcs',
-      isArchived: false
+      isArchived: 0
     },
     {
       name: 'hrs',
-      isArchived: false
+      isArchived: 0
     }
   ];
   const filters: Filter[] = [

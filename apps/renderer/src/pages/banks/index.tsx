@@ -50,7 +50,7 @@ export const BanksPage: FC = () => {
       routingNumber: null,
       type: 'Business Current Account',
       upiCode: null,
-      isArchived: false,
+      isArchived: 0,
       accountHolder: 'Tom Hanks',
       sortOrder: null
     },
@@ -64,7 +64,7 @@ export const BanksPage: FC = () => {
       routingNumber: '026009593',
       type: 'Checking',
       upiCode: null,
-      isArchived: false,
+      isArchived: 0,
       accountHolder: 'Tom Hanks',
       sortOrder: null
     },
@@ -78,7 +78,7 @@ export const BanksPage: FC = () => {
       routingNumber: null,
       type: 'Savings Account',
       upiCode: 'rahul.verma@okhdfcbank',
-      isArchived: false,
+      isArchived: 0,
       accountHolder: 'Tom Hanks',
       sortOrder: null
     }

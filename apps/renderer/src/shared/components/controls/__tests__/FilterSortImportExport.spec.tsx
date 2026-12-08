@@ -84,6 +84,7 @@ describe('ImportExportButton', () => {
     await user.click(screen.getByText(i18n.t('common.import')));
     const fileInput = container.querySelector('input[type="file"]');
     expect(fileInput).not.toBeNull();
+    expect(fileInput).toHaveAttribute('accept', '.xlsx');
     const file = new File(['rows'], 'rows.xlsx');
     await user.upload(fileInput as HTMLInputElement, file);
     expect(onImport).toHaveBeenCalledWith(file);
