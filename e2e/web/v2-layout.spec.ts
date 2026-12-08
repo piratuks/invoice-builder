@@ -4,7 +4,7 @@ const apiBaseUrl = 'http://127.0.0.1:3013';
 const databaseKey = 'e2e-v2-layout';
 const workspaceId = 'e2e-v2-layout';
 
-test('web mode selects a seeded V2 layout', async ({ page, request }) => {
+test('web mode opens a different database after a browser restart', async ({ page, request }) => {
   const databaseName = `e2e-v2-${Date.now()}.sqlite`;
   const databaseResponse = await request.post(`${apiBaseUrl}/api/databases`, {
     data: { fullPath: databaseName, mode: 'create', dbType: 'SQLite', databaseKey, workspaceId }
@@ -37,6 +37,19 @@ test('web mode selects a seeded V2 layout', async ({ page, request }) => {
   });
   expect(layoutResponse.ok()).toBe(true);
 
+  // Preserve database A's cookie in the browser without its session storage.
+  // Database B was seeded separately using the isolated request fixture.
+  const oldDatabaseKey = `e2e-before-restart-${Date.now()}`;
+  const oldDatabase = await page.request.post(`${apiBaseUrl}/api/databases`, {
+    data: {
+      fullPath: `${oldDatabaseKey}.sqlite`,
+      mode: 'create',
+      dbType: 'SQLite',
+      databaseKey: oldDatabaseKey,
+      workspaceId: oldDatabaseKey
+    }
+  });
+  expect(oldDatabase.ok()).toBe(true);
   await page.goto('/layouts');
   await page.evaluate(database => localStorage.setItem('databases', JSON.stringify([database])), databaseName);
   await page.reload();
