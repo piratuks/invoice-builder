@@ -44,4 +44,6 @@ You can:
 - Import records from XLSX
 - Download a XLSX template for import
 
+For best results, download the template and keep its column headers. Imported values are converted to the example types where possible (for example, a numeric cell becomes text for a text field, and `false` or `0`/`1` becomes a boolean). If a row still has an invalid value, the import is stopped and the affected row numbers are shown.
+
 Some screens have additional notes about what import/export does or doesn't include (for example, logos, QR codes, or auto-created related records) - see the specific screen's page for those details.

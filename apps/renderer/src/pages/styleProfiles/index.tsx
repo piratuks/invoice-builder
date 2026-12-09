@@ -58,7 +58,7 @@ export const StyleProfilesPage = () => {
       tableRowStyle: 'classic',
       pageFormat: 'A4',
       labelUpperCase: true,
-      isArchived: false,
+      isArchived: 0,
       showQuantity: true,
       showUnit: true,
       showRowNo: true,

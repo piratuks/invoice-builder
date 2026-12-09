@@ -58,3 +58,54 @@ export const importExcel = async (
 
   return { columns, rows };
 };
+
+export const normalizeImportedRow = (row: Row, templateRow?: Row): Row => {
+  if (!templateRow) return row;
+
+  const normalizedRow: Row = { ...row };
+
+  for (const [column, value] of Object.entries(row)) {
+    const templateValue = templateRow[column];
+    const isArchivedColumn = column === 'isArchived';
+
+    if (typeof templateValue === 'string' && typeof value === 'number' && Number.isFinite(value)) {
+      normalizedRow[column] = String(value);
+      continue;
+    }
+
+    if (isArchivedColumn && (templateValue === 0 || templateValue === 1)) {
+      if (value === 1 || value === 0) {
+        normalizedRow[column] = value === 1;
+        continue;
+      }
+
+      if (typeof value === 'string') {
+        const booleanValue = value.trim().toLowerCase();
+        if (['true', 'yes', '1'].includes(booleanValue)) normalizedRow[column] = true;
+        else if (['false', 'no', '0'].includes(booleanValue)) normalizedRow[column] = false;
+      }
+      continue;
+    }
+
+    if (typeof templateValue === 'number' && typeof value === 'string' && value.trim() !== '') {
+      const numericValue = Number(value.trim());
+      if (Number.isFinite(numericValue)) normalizedRow[column] = numericValue;
+      continue;
+    }
+
+    if (typeof templateValue === 'boolean') {
+      if (value === 1 || value === 0) {
+        normalizedRow[column] = value === 1;
+        continue;
+      }
+
+      if (typeof value === 'string') {
+        const booleanValue = value.trim().toLowerCase();
+        if (['true', 'yes', '1'].includes(booleanValue)) normalizedRow[column] = true;
+        else if (['false', 'no', '0'].includes(booleanValue)) normalizedRow[column] = false;
+      }
+    }
+  }
+
+  return normalizedRow;
+};
