@@ -372,8 +372,9 @@ describe('generateUBLInvoiceXML', () => {
       EInvoice.ubl21
     );
     const quantity = Number(/<cbc:InvoicedQuantity unitCode="EA">([^<]+)</.exec(xml)![1]);
-    const [, line] = amounts(xml, 'LineExtensionAmount');
-    const [price] = amounts(xml, 'PriceAmount');
+    const invoiceLine = /<cac:InvoiceLine>[\s\S]*?<\/cac:InvoiceLine>/.exec(xml)![0];
+    const [line] = amounts(invoiceLine, 'LineExtensionAmount');
+    const [price] = amounts(invoiceLine, 'PriceAmount');
     expect(quantity).toBe(0.333);
     expect(Math.abs(quantity * Number(price) - Number(line))).toBeLessThanOrEqual(0.02);
   });
