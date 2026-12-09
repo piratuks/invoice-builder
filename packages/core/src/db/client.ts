@@ -71,7 +71,8 @@ const getDefaultPostgresPoolOptions = (): PostgresPoolOptions => getBackendConfi
 const TIMESTAMP_OID = 1114;
 
 // Dates are stored as UTC in TIMESTAMP (without time zone) columns, but node-postgres parses
-// TIMESTAMP as local time. Read it as UTC so a date comes back as it was written.
+// TIMESTAMP as local time. Read it as UTC so a date comes back as it was written. The session
+// time zone is set to UTC too, so NOW() defaults are also written as UTC.
 const parseTimestampAsUtc = (value: string): Date => new Date(`${value.replace(' ', 'T')}Z`);
 
 const postgresTypes = {
@@ -83,7 +84,13 @@ export const createPostgresAdapter = (
   connectionString: string,
   options: Partial<PostgresPoolOptions> = {}
 ): DatabaseAdapter => {
-  const pool = new Pool({ connectionString, types: postgresTypes, ...getDefaultPostgresPoolOptions(), ...options });
+  const pool = new Pool({
+    connectionString,
+    types: postgresTypes,
+    options: '-c TimeZone=UTC',
+    ...getDefaultPostgresPoolOptions(),
+    ...options
+  });
   if (typeof pool.on === 'function') {
     pool.on('error', error => {
       console.error('PostgreSQL pool error:', error);
