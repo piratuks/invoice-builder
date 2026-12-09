@@ -48,6 +48,7 @@ describe('createPostgresAdapter', () => {
     activePool.current = pool;
     createPostgresAdapter('postgres://localhost/db');
     const config = vi.mocked(Pool).mock.calls[0][0] as PoolConfig;
+    expect(config.options).toBe('-c TimeZone=UTC');
     const parse = config.types?.getTypeParser(1114, 'text') as (value: string) => Date;
     expect(parse('2026-11-19 23:00:00')).toEqual(new Date('2026-11-19T23:00:00.000Z'));
     expect(parse('2026-11-20 05:00:00.123')).toEqual(new Date('2026-11-20T05:00:00.123Z'));
