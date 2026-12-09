@@ -31,7 +31,7 @@ export const ItemsPage: FC = () => {
       categoryName: 'Goods',
       unitName: 'pack',
       description: 'Standard white A4 paper',
-      isArchived: false
+      isArchived: 0
     },
     {
       name: 'Pen Blue',
@@ -39,7 +39,7 @@ export const ItemsPage: FC = () => {
       categoryName: 'Goods',
       unitName: 'pcs',
       description: 'Blue ballpoint pen',
-      isArchived: false
+      isArchived: 0
     }
   ];
   const filters: Filter[] = [

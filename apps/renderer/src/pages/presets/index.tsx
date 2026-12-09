@@ -53,7 +53,7 @@ export const PresetsPage: FC = () => {
       signatureSize: null,
       signatureType: null,
       signatureName: null,
-      isArchived: false
+      isArchived: 0
     }
   ];
   const filters: Filter[] = [...createCommonFilters({ t, namespace: 'presets', initial: FilterType.active })];

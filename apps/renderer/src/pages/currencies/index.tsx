@@ -29,7 +29,7 @@ export const CurrenciesPage: FC = () => {
       text: 'United States Dollar',
       format: '{symbol}{amount}',
       subunit: 100,
-      isArchived: false
+      isArchived: 0
     },
     {
       code: 'EUR',
@@ -37,7 +37,7 @@ export const CurrenciesPage: FC = () => {
       text: 'Euro',
       subunit: 100,
       format: '{symbol}{amount}',
-      isArchived: false
+      isArchived: 0
     }
   ];
   const filters: Filter[] = [

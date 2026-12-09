@@ -89,7 +89,7 @@ export const ImportExportButton: React.FC<Props> = ({ onImport, onExport, onDown
       <input
         title={`"`}
         type="file"
-        accept=".xlsx,.xls"
+        accept=".xlsx"
         style={{ display: 'none' }}
         ref={fileInputRef}
         onChange={handleFileChange}

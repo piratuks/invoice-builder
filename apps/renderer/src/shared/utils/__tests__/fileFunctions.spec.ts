@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import ExcelJS from 'exceljs';
-import { exportExcel, importExcel } from '../fileFunctions';
+import { exportExcel, importExcel, normalizeImportedRow } from '../fileFunctions';
 
 vi.mock('file-saver', () => ({ saveAs: vi.fn() }));
 
@@ -63,5 +63,33 @@ describe('importExcel', () => {
     const file = new File([buffer as ArrayBuffer], 'empty.xlsx');
 
     await expect(importExcel(t, file)).rejects.toThrow('error.headerRowEmpty');
+  });
+});
+
+describe('normalizeImportedRow', () => {
+  it('coerces cell values to the types shown in the import template', () => {
+    const templateRow = { name: 'Example', amount: '5', sortOrder: 1, isArchived: 0 };
+    const row = { name: 'Imported item', amount: 5, sortOrder: '2', isArchived: 'false' };
+
+    expect(normalizeImportedRow(row, templateRow)).toEqual({
+      name: 'Imported item',
+      amount: '5',
+      sortOrder: 2,
+      isArchived: false
+    });
+  });
+
+  it('converts numeric archive markers from a template to booleans', () => {
+    const templateRow = { isArchived: 0 };
+
+    expect(normalizeImportedRow({ isArchived: 1 }, templateRow)).toEqual({ isArchived: true });
+    expect(normalizeImportedRow({ isArchived: 0 }, templateRow)).toEqual({ isArchived: false });
+  });
+
+  it('accepts common textual boolean values and leaves unrecognized values unchanged', () => {
+    const templateRow = { archived: false };
+
+    expect(normalizeImportedRow({ archived: ' YES ' }, templateRow)).toEqual({ archived: true });
+    expect(normalizeImportedRow({ archived: 'unknown' }, templateRow)).toEqual({ archived: 'unknown' });
   });
 });
