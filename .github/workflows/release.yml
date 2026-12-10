@@ -64,6 +64,24 @@ jobs:
         with:
           node-version: 22
 
+      - name: Prepare Node headers
+        run: |
+          node_version="$(node -p 'process.versions.node')"
+          headers_dir="$RUNNER_TEMP/node-headers"
+          headers_archive="node-v${node_version}-headers.tar.gz"
+          mkdir -p "$headers_dir"
+          curl -fsSL "https://nodejs.org/dist/v${node_version}/${headers_archive}" \
+            -o "$RUNNER_TEMP/${headers_archive}"
+          curl -fsSL "https://nodejs.org/dist/v${node_version}/SHASUMS256.txt" \
+            -o "$RUNNER_TEMP/SHASUMS256.txt"
+          grep "  ${headers_archive}$" "$RUNNER_TEMP/SHASUMS256.txt" \
+            > "$RUNNER_TEMP/node-headers.sha256"
+          test -s "$RUNNER_TEMP/node-headers.sha256"
+          (cd "$RUNNER_TEMP" && sha256sum --check node-headers.sha256)
+          tar -xzf "$RUNNER_TEMP/${headers_archive}" --strip-components=1 -C "$headers_dir"
+          test -f "$headers_dir/include/node/node.h"
+          echo "npm_config_nodedir=$headers_dir" >> "$GITHUB_ENV"
+
       - name: Install dependencies
         run: npm ci
 
