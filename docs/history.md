@@ -3,10 +3,13 @@ slug: /changelog
 title: Changelog
 ---
 
-## [DATE], version 3.3.1
+## 2026-12-10, version 3.3.1
 
 Bug fixes
 
+- Fixed UBL/PEPPOL quantity export for fractional item quantities, preserving four decimal places so quantities remain consistent with line amounts and price precision.
+- Fixed UBL/PEPPOL bank details emitting an empty `FinancialInstitutionBranch` element when no SWIFT/BIC code was provided.
+- Fixed PostgreSQL date reads shifting invoice, due, and payment dates in non-UTC process time zones. PostgreSQL sessions and `TIMESTAMP` columns now use UTC consistently, preventing repeated backup and restore operations from moving dates.
 - Fixed UBL/PEPPOL/XRechnung rounding for invoice discounts and tax-inclusive lines, ensuring line shares, allowances, totals, and per-VAT amounts add up consistently and that zero-value line totals can still represent a fixed discount correctly.
 - Fixed Reports counting paid and closed invoices as overdue; only open invoices past their due date are now included in the overdue count.
 - Fixed stale web/Docker sessions blocking database selection after a browser restart. The app now lets you choose a database without reusing the previous workspace.
