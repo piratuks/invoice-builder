@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.piratuks.invoice-builder</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Invoice Builder</name>
+  <summary>Create invoices and quotes with an offline-first desktop app</summary>
+  <description>
+    <p>Create and manage invoices, quotes, clients, and items locally, then export polished PDF and e-invoice documents.</p>
+    <p>Export documents as PDFs and use supported e-invoicing formats, including UBL, Peppol BIS Billing, and XRechnung.</p>
+  </description>
+  <launchable type="desktop-id">invoice-builder.desktop</launchable>
+  <url type="homepage">https://piratuks.github.io/invoice-builder/</url>
+  <url type="bugtracker">https://github.com/piratuks/invoice-builder/issues</url>
+  <developer_name>Piratuks</developer_name>
+  <icon type="stock">invoice-builder</icon>
+  <categories>
+    <category>Office</category>
+  </categories>
+  <keywords>
+    <keyword>invoice</keyword>
+    <keyword>quotation</keyword>
+    <keyword>billing</keyword>
+    <keyword>accounting</keyword>
+  </keywords>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/piratuks/invoice-builder/main/docs/guides/images/invoice_form.jpg</image>
+      <caption>Invoice editing screen</caption>
+    </screenshot>
+  </screenshots>
+</component>

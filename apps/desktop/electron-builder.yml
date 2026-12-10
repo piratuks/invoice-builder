@@ -49,6 +49,9 @@ linux:
   category: Office
   maintainer: 'Piratuks <evaldas.laureckas@gmail.com>'
   icon: 'apps/desktop/main/assets/linux-icons'
+  extraFiles:
+    - from: apps/desktop/linux/io.github.piratuks.invoice-builder.appdata.xml
+      to: usr/share/metainfo/io.github.piratuks.invoice-builder.appdata.xml
 
 appImage:
   artifactName: Invoice-Builder-${version}.${ext}

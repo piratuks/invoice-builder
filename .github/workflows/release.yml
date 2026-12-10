@@ -57,7 +57,8 @@ jobs:
       - name: Install Linux build tools
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential ca-certificates curl gcc-10 g++-10 python3
+          DEBIAN_FRONTEND=noninteractive apt-get install -y appstream build-essential ca-certificates curl gcc-10 g++-10 python3
+          appstreamcli validate --no-net apps/desktop/linux/io.github.piratuks.invoice-builder.appdata.xml
 
       - name: Setup Node
         uses: actions/setup-node@v5
