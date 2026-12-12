@@ -40,6 +40,19 @@ describe('fresh schema setup', () => {
     expect(settingsCols).toEqual(
       expect.arrayContaining(['styleProfilesON', 'presetsON', 'ublON', 'xrechnungON', 'receiptPrintingOn'])
     );
+    const defaultSettings = await db.get<{ language: string; amountFormat: string; dateFormat: string }>(
+      'SELECT "language", "amountFormat", "dateFormat" FROM settings LIMIT 1'
+    );
+    expect(defaultSettings).toMatchObject({
+      language: 'fr',
+      amountFormat: 'lt-LT',
+      dateFormat: 'dd-MM-yyyy'
+    });
+    const dinar = await db.get<{ code: string; symbol: string; subunit: number }>(
+      'SELECT "code", "symbol", "subunit" FROM currencies WHERE "code" = ?',
+      ['DZD']
+    );
+    expect(dinar).toMatchObject({ code: 'DZD', symbol: 'DA', subunit: 100 });
 
     const styleProfileCols = (await getTableColumns(db, 'style_profiles')).map(c => c.name);
     expect(styleProfileCols).toEqual(

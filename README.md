@@ -32,11 +32,14 @@ Invoice Builder is an **offline-first, open-source invoicing and quoting applica
 - Create and manage **Invoices** and **Quotes** with live PDF preview, A4/Letter formats, style profiles, and a drag-and-drop Visual Layout Builder
 - Manage Businesses, Clients, Banks, Items, Categories, Units, and Currencies, each with XLSX import/export
 - Flexible financials: surcharges, discounts, shipping, inclusive/exclusive tax, partial payments, and document states
+- Algerian invoice profile with DZD/French defaults for new databases, RC/NIF/NIS/AI identifiers, TVA presets (19%, 9%, exempt), optional withholding and fiscal stamp, and French amount-in-words output
 - Review reports and charts by currency and time period, and turn accepted quotes into invoices
 - Export invoices as UBL 2.1 / Peppol BIS Billing 3.0 or XRechnung XML for compliant e-invoicing
 - Native receipt printing (desktop) and browser print-to-PDF receipts (web/Docker)
 - Full database backup/restore, JSON export/import, and per-document data snapshots for historical accuracy
 - Runs as a desktop app (Windows, Linux, macOS) backed by SQLite, or self-hosted via Docker with SQLite or PostgreSQL
+
+> The Algerian profile provides local invoice/PDF fields and calculations, not legal or tax advice. UBL/Peppol and XRechnung exports do not yet include Algerian fiscal-stamp or withholding adjustments. Confirm current Algerian requirements with a qualified local accountant before relying on generated documents for compliance.
 
 ## Quick start
 

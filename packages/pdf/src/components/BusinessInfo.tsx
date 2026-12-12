@@ -10,6 +10,15 @@ interface Props {
   textAlign?: HeaderBlock['textAlign'];
 }
 const BusinessInfoComponent: FC<Props> = ({ invoiceForm, textAlign }) => {
+  const business = invoiceForm?.invoiceBusinessSnapshot;
+  const algerianIdentifiers = [
+    ['RC', business?.businessCommercialRegisterNumber],
+    ['NIF', business?.businessTaxIdentificationNumber],
+    ['NIS', business?.businessStatisticalIdentificationNumber],
+    ['AI', business?.businessTaxArticleNumber],
+    ['N° d’immatriculation', business?.businessAutoEntrepreneurRegistrationNumber]
+  ].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== '');
+
   return (
     <View
       style={[PDF_STYLES.gap4, textAlign ? { width: '100%', alignItems: 'stretch', textAlign } : PDF_STYLES.alignStart]}
@@ -92,6 +101,19 @@ const BusinessInfoComponent: FC<Props> = ({ invoiceForm, textAlign }) => {
           {invoiceForm?.invoiceBusinessSnapshot?.businessVatCode}
         </Text>
       )}
+      {algerianIdentifiers.map(([label, value]) => (
+        <Text
+          key={label}
+          style={[
+            PDF_STYLES.businessText,
+            {
+              fontSize: FONT_SIZES[invoiceForm?.invoiceCustomization?.fontSize ?? DEFAULT_FONT_SIZES].businessText
+            }
+          ]}
+        >
+          {label}: {value}
+        </Text>
+      ))}
       {invoiceForm?.invoiceBusinessSnapshot?.businessAdditional && (
         <Text
           style={[

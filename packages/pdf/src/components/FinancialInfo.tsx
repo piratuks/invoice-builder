@@ -6,7 +6,9 @@ import {
   InvoiceItemTaxType,
   InvoiceStatus,
   InvoiceTaxType,
-  InvoiceType
+  InvoiceType,
+  Language,
+  amountInAlgerianFrenchWords
 } from '@invoice-builder/contracts';
 
 import { getFinancialData } from '../utils.js';
@@ -46,11 +48,16 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
     surchargeAmountFormatted,
     totalAmountPaidFormatted,
     balanceDueFormatted,
+    withholdingAmountFormatted,
+    fiscalStampAmountFormatted,
     shippingAmount,
     surchargeAmount,
     discountAmount,
+    withholdingAmount,
+    fiscalStampAmount,
     totalTax,
-    totalAmountPaid
+    totalAmountPaid,
+    totalAmount
   } = useMemo(
     () =>
       getFinancialData({
@@ -69,7 +76,9 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
         surchargeAmount: Number(invoiceForm?.surchargeAmountCents ?? 0),
         surchargePercent: invoiceForm?.surchargePercent,
         taxType: invoiceForm?.taxType,
-        invoicePayments: invoiceForm?.invoicePayments ?? []
+        invoicePayments: invoiceForm?.invoicePayments ?? [],
+        withholdingRate: invoiceForm?.withholdingRate,
+        fiscalStampEnabled: invoiceForm?.fiscalStampEnabled
       }),
     [storeSettings, invoiceForm]
   );
@@ -97,6 +106,10 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
     () => invoiceForm?.invoiceItems?.some(item => item.taxType === InvoiceItemTaxType.inclusive),
     [invoiceForm]
   );
+  const shouldShowAlgerianAmountInWords =
+    invoiceForm?.invoiceBusinessSnapshot?.businessCountryCode?.toUpperCase() === 'DZ' &&
+    invoiceForm?.invoiceCurrencySnapshot?.currencyCode?.toUpperCase() === 'DZD' &&
+    invoiceForm?.language === Language.fr;
 
   return (
     <View style={PDF_STYLES.w50}>
@@ -281,7 +294,40 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
         </View>
       )}
 
-      {(discountAmount > 0 || Math.abs(totalTax) > 0 || shippingAmount > 0 || surchargeAmount > 0) && (
+      {withholdingAmount > 0 && (
+        <View style={[PDF_STYLES.row, PDF_STYLES.pb5]}>
+          <View style={PDF_STYLES.flexGrow} />
+          <View style={[PDF_STYLES.row, PDF_STYLES.w100, financialTextAlign]}>
+            <View style={[PDF_STYLES.regular, PDF_STYLES.w50]}>
+              <Text>Retenue à la source</Text>
+            </View>
+            <View style={[PDF_STYLES.regular, PDF_STYLES.w50, financialValueAlign]}>
+              <Text>{withholdingAmountFormatted}</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {fiscalStampAmount > 0 && (
+        <View style={[PDF_STYLES.row, PDF_STYLES.pb5]}>
+          <View style={PDF_STYLES.flexGrow} />
+          <View style={[PDF_STYLES.row, PDF_STYLES.w100, financialTextAlign]}>
+            <View style={[PDF_STYLES.regular, PDF_STYLES.w50]}>
+              <Text>Timbre fiscal</Text>
+            </View>
+            <View style={[PDF_STYLES.regular, PDF_STYLES.w50, financialValueAlign]}>
+              <Text>{fiscalStampAmountFormatted}</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {(discountAmount > 0 ||
+        Math.abs(totalTax) > 0 ||
+        shippingAmount > 0 ||
+        surchargeAmount > 0 ||
+        withholdingAmount > 0 ||
+        fiscalStampAmount > 0) && (
         <View style={[PDF_STYLES.row, PDF_STYLES.pt5, PDF_STYLES.pb5]}>
           <View style={PDF_STYLES.flexGrow} />
           <View style={[PDF_STYLES.border, PDF_STYLES.w100, financialTextAlign]} />
@@ -376,6 +422,11 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
             </View>
           </View>
         </View>
+      )}
+      {shouldShowAlgerianAmountInWords && (
+        <Text style={[PDF_STYLES.regular, { paddingTop: 6 }]}>
+          Arrêtée la présente facture à la somme de {amountInAlgerianFrenchWords(totalAmount)}.
+        </Text>
       )}
     </View>
   );

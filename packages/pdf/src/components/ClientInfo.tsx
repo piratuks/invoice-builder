@@ -9,6 +9,15 @@ interface Props {
   billToLabel: string;
 }
 const ClientInfoComponent: FC<Props> = ({ invoiceForm, billToLabel }) => {
+  const client = invoiceForm?.invoiceClientSnapshot;
+  const algerianIdentifiers = [
+    ['RC', client?.clientCommercialRegisterNumber],
+    ['NIF', client?.clientTaxIdentificationNumber],
+    ['NIS', client?.clientStatisticalIdentificationNumber],
+    ['AI', client?.clientTaxArticleNumber],
+    ['N° d’immatriculation', client?.clientAutoEntrepreneurRegistrationNumber]
+  ].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1].trim() !== '');
+
   return (
     <View style={[PDF_STYLES.alignStart, PDF_STYLES.gap4]}>
       <Text
@@ -77,6 +86,17 @@ const ClientInfoComponent: FC<Props> = ({ invoiceForm, billToLabel }) => {
           {invoiceForm?.invoiceClientSnapshot?.clientVatCode}
         </Text>
       )}
+      {algerianIdentifiers.map(([label, value]) => (
+        <Text
+          key={label}
+          style={[
+            PDF_STYLES.businessText,
+            { fontSize: FONT_SIZES[invoiceForm?.invoiceCustomization?.fontSize ?? DEFAULT_FONT_SIZES].businessText }
+          ]}
+        >
+          {label}: {value}
+        </Text>
+      ))}
       {invoiceForm?.invoiceClientSnapshot?.clientAdditional && (
         <Text
           style={[

@@ -24,6 +24,11 @@ export interface PresetMeta {
   businessFileType?: string;
   businessFileName?: string;
   businessVatCode?: string;
+  businessCommercialRegisterNumber?: string;
+  businessTaxIdentificationNumber?: string;
+  businessStatisticalIdentificationNumber?: string;
+  businessTaxArticleNumber?: string;
+  businessAutoEntrepreneurRegistrationNumber?: string;
   businessCountryCode?: string;
   businessCode?: string;
   businessPeppolEndpointId?: string;
@@ -37,6 +42,11 @@ export interface PresetMeta {
   clientCode?: string;
   clientAdditional?: string;
   clientVatCode?: string;
+  clientCommercialRegisterNumber?: string;
+  clientTaxIdentificationNumber?: string;
+  clientStatisticalIdentificationNumber?: string;
+  clientTaxArticleNumber?: string;
+  clientAutoEntrepreneurRegistrationNumber?: string;
   clientCountryCode?: string;
   clientPeppolEndpointId?: string;
   clientPeppolEndpointSchemeId?: string;

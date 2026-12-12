@@ -172,6 +172,11 @@ export interface InvoiceClientSnapshots {
   clientCode?: string;
   clientAdditional?: string;
   clientVatCode?: string;
+  clientCommercialRegisterNumber?: string;
+  clientTaxIdentificationNumber?: string;
+  clientStatisticalIdentificationNumber?: string;
+  clientTaxArticleNumber?: string;
+  clientAutoEntrepreneurRegistrationNumber?: string;
   clientPeppolEndpointId?: string;
   clientCountryCode?: string;
   clientPeppolEndpointSchemeId?: string;
@@ -194,6 +199,11 @@ export interface InvoiceBusinessSnapshotsMeta {
   businessFileType?: string;
   businessFileName?: string;
   businessVatCode?: string;
+  businessCommercialRegisterNumber?: string;
+  businessTaxIdentificationNumber?: string;
+  businessStatisticalIdentificationNumber?: string;
+  businessTaxArticleNumber?: string;
+  businessAutoEntrepreneurRegistrationNumber?: string;
   businessPeppolEndpointId?: string;
   businessCountryCode?: string;
   businessCode?: string;
@@ -242,6 +252,8 @@ export interface InvoiceMeta {
   taxName?: string;
   taxRate: number;
   taxType?: InvoiceTaxType;
+  withholdingRate?: number;
+  fiscalStampEnabled?: boolean;
   invoicePayments: InvoicePayment[];
   invoiceItems: InvoiceItem[];
   currencyFormat: string;
@@ -303,6 +315,8 @@ export interface InvoiceAddMeta {
   taxName?: string;
   taxRate?: number;
   taxType?: InvoiceTaxType;
+  withholdingRate?: number;
+  fiscalStampEnabled?: boolean;
   invoicePayments?: InvoicePayment[];
   invoiceItems?: InvoiceItem[];
   currencyFormat?: string;

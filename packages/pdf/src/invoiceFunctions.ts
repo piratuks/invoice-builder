@@ -3,6 +3,7 @@ import type { CurrencyFormat } from './currencyFormat.js';
 import type { Invoice, InvoiceItem, InvoicePayment } from '@invoice-builder/contracts';
 import {
   allocateDiscount,
+  calculateAlgerianFiscalStamp,
   DiscountType,
   InvoiceItemTaxType,
   InvoiceStatus,
@@ -192,6 +193,10 @@ export const getInvoiceTotal = (data: {
   surchargeAmount?: number;
   surchargePercent?: number;
   includeTax?: boolean;
+  withholdingRate?: number;
+  fiscalStampEnabled?: boolean;
+  currencyCode?: string;
+  currencySubunit?: number;
 }) => {
   const {
     taxRate,
@@ -204,7 +209,11 @@ export const getInvoiceTotal = (data: {
     surchargeAmount = 0,
     surchargeType,
     surchargePercent,
-    includeTax = true
+    includeTax = true,
+    withholdingRate = 0,
+    fiscalStampEnabled = false,
+    currencyCode,
+    currencySubunit
   } = data;
 
   const itemAmounts = getItemAmounts(invoiceItems);
@@ -222,15 +231,35 @@ export const getInvoiceTotal = (data: {
 
   const taxInvoice = calcTax(afterDiscount, taxRate, taxType);
   let taxItems = 0;
+  let inclusiveItemTax = 0;
   invoiceItems.forEach((item, index) => {
     const taxableAmount = itemAmounts[index] - itemDiscounts[index];
-    if (item.taxType !== InvoiceItemTaxType.inclusive) taxItems += calcTax(taxableAmount, item.taxRate, item.taxType);
+    if (item.taxType === InvoiceItemTaxType.inclusive) {
+      inclusiveItemTax += calcTax(taxableAmount, item.taxRate, item.taxType);
+    } else {
+      taxItems += calcTax(taxableAmount, item.taxRate, item.taxType);
+    }
   });
   const tax = includeTax ? taxInvoice + taxItems : 0;
 
-  return taxType === InvoiceTaxType.inclusive
-    ? afterDiscount + shippingFee + totalSurcharge
-    : afterDiscount + tax + shippingFee + totalSurcharge;
+  const totalBeforeAlgerianAdjustments =
+    taxType === InvoiceTaxType.inclusive
+      ? afterDiscount + shippingFee + totalSurcharge
+      : afterDiscount + tax + shippingFee + totalSurcharge;
+  if (!includeTax) return totalBeforeAlgerianAdjustments;
+
+  const withholdingBase = Math.max(
+    afterDiscount - inclusiveItemTax - (taxType === InvoiceTaxType.inclusive ? taxInvoice : 0),
+    0
+  );
+  const withholding = Math.round((withholdingBase * withholdingRate) / 100);
+  const unit = currencySubunit || 100;
+  const stamp =
+    fiscalStampEnabled && currencyCode?.toUpperCase() === 'DZD'
+      ? Math.round(calculateAlgerianFiscalStamp(totalBeforeAlgerianAdjustments / unit) * unit)
+      : 0;
+
+  return totalBeforeAlgerianAdjustments + stamp - withholding;
 };
 
 export const getPaidAmount = (invoicePayments: InvoicePayment[]) => {
@@ -249,6 +278,10 @@ export const getBalanceDue = (data: {
   surchargeAmount?: number;
   surchargePercent?: number;
   invoicePayments: InvoicePayment[];
+  withholdingRate?: number;
+  fiscalStampEnabled?: boolean;
+  currencyCode?: string;
+  currencySubunit?: number;
 }) => {
   const {
     taxRate,
@@ -261,7 +294,11 @@ export const getBalanceDue = (data: {
     surchargeAmount = 0,
     surchargeType,
     surchargePercent = 0,
-    invoicePayments
+    invoicePayments,
+    withholdingRate,
+    fiscalStampEnabled,
+    currencyCode,
+    currencySubunit
   } = data;
   const balanceAmount =
     getInvoiceTotal({
@@ -274,7 +311,11 @@ export const getBalanceDue = (data: {
       shippingFee,
       surchargeAmount,
       surchargeType,
-      surchargePercent
+      surchargePercent,
+      withholdingRate,
+      fiscalStampEnabled,
+      currencyCode,
+      currencySubunit
     }) - getPaidAmount(invoicePayments);
 
   return balanceAmount;
@@ -347,6 +388,10 @@ export const aggregateInvoicesByCurrency = (
       surchargeType: invoice.surchargeType,
       surchargeAmount: Number(invoice.surchargeAmountCents),
       surchargePercent: invoice.surchargePercent,
+      withholdingRate: invoice.withholdingRate,
+      fiscalStampEnabled: invoice.fiscalStampEnabled,
+      currencyCode: invoice.invoiceCurrencySnapshot?.currencyCode,
+      currencySubunit: invoice.invoiceCurrencySnapshot?.currencySubunit,
       shippingFee: Number(invoice.shippingFeeCents)
     });
     const totalAmountPaid = getInvoicePaidAmount(invoice, totalAmountCents);
@@ -463,6 +508,8 @@ export const getFinancialData = (data: {
   surchargePercent?: number;
   taxType?: InvoiceTaxType;
   invoicePayments: InvoicePayment[];
+  withholdingRate?: number;
+  fiscalStampEnabled?: boolean;
 }) => {
   const {
     storeSettings,
@@ -480,7 +527,9 @@ export const getFinancialData = (data: {
     surchargePercent,
     taxRate,
     taxType,
-    invoicePayments
+    invoicePayments,
+    withholdingRate = 0,
+    fiscalStampEnabled = false
   } = data;
 
   const supportsSubunit = supportsCurrencySubunit({
@@ -501,6 +550,7 @@ export const getFinancialData = (data: {
   let isInclusive = false;
   let subTotalAmount = 0;
   let totalItemTaxAmount = 0;
+  let inclusiveItemTaxAmount = 0;
   invoiceItems?.forEach((item, index) => {
     const subTotal = getInvoiceItemTotal({
       taxRate: item.taxRate,
@@ -523,6 +573,7 @@ export const getFinancialData = (data: {
     });
 
     totalItemTaxAmount += itemLevelTax;
+    if (item.taxType === InvoiceItemTaxType.inclusive) inclusiveItemTaxAmount += itemLevelTax;
     subTotalAmount += subTotal;
 
     if (item.taxType === InvoiceItemTaxType.inclusive) {
@@ -552,11 +603,23 @@ export const getFinancialData = (data: {
 
   const invoiceLevelTax = calcTax(totalAmountAfterDiscount, taxRate, taxType);
   const taxTotalAmount = totalItemTaxAmount + invoiceLevelTax;
+  const withholdingBase = Math.max(
+    totalAmountAfterDiscount - inclusiveItemTaxAmount - (taxType === InvoiceTaxType.inclusive ? invoiceLevelTax : 0),
+    0
+  );
+  const withholdingAmount = Math.round((withholdingBase * withholdingRate) / 100);
   let totalAmount = totalAmountAfterDiscount + shippingAmount + calculatedSurchargeAmount;
 
   if (!isInclusive) {
     totalAmount += taxTotalAmount;
   }
+  const isDinarInvoice = currencyCode?.toUpperCase() === 'DZD';
+  const currencyUnit = currencySubunit || 100;
+  const fiscalStampAmount =
+    fiscalStampEnabled && isDinarInvoice
+      ? Math.round(calculateAlgerianFiscalStamp(totalAmount / currencyUnit) * currencyUnit)
+      : 0;
+  totalAmount = totalAmount + fiscalStampAmount - withholdingAmount;
   const paidAmount = getPaidAmount(invoicePayments);
   const balanceDue = totalAmount - paidAmount;
 
@@ -600,6 +663,16 @@ export const getFinancialData = (data: {
     amountCents: balanceDue,
     subunit: currencySubunit
   });
+  const finalWithholdingAmount = calcUnitPrice({
+    supportsSubunit,
+    amountCents: withholdingAmount,
+    subunit: currencySubunit
+  });
+  const finalFiscalStampAmount = calcUnitPrice({
+    supportsSubunit,
+    amountCents: fiscalStampAmount,
+    subunit: currencySubunit
+  });
 
   return {
     formattedSubTotalAmount: format(finalSubTotalAmount),
@@ -607,6 +680,8 @@ export const getFinancialData = (data: {
     discountAmountFormatted: format(finalDiscountAmount),
     shippingAmountFormatted: format(finalShippingAmount),
     surchargeAmountFormatted: format(finalSurchargeAmount),
+    withholdingAmountFormatted: format(finalWithholdingAmount),
+    fiscalStampAmountFormatted: format(finalFiscalStampAmount),
     totalAmountFormatted: format(finalTotalAmount),
     totalAmountPaidFormatted: format(finalPaidAmount),
     balanceDueFormatted: format(finalBalanceDue),
@@ -615,6 +690,8 @@ export const getFinancialData = (data: {
     discountAmount: finalDiscountAmount,
     shippingAmount: finalShippingAmount,
     surchargeAmount: finalSurchargeAmount,
+    withholdingAmount: finalWithholdingAmount,
+    fiscalStampAmount: finalFiscalStampAmount,
     totalAmount: finalTotalAmount,
     totalAmountPaid: finalPaidAmount,
     balanceDue: finalBalanceDue

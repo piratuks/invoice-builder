@@ -58,7 +58,11 @@ const InvoiceListItemComponent: FC<Props> = ({ item, isSelected, onEdit }) => {
         shippingFee: Number(item.shippingFeeCents),
         surchargeType: item.surchargeType,
         surchargeAmount: Number(item.surchargeAmountCents),
-        surchargePercent: item.surchargePercent
+        surchargePercent: item.surchargePercent,
+        withholdingRate: item.withholdingRate,
+        fiscalStampEnabled: item.fiscalStampEnabled,
+        currencyCode: item.invoiceCurrencySnapshot?.currencyCode,
+        currencySubunit: item.invoiceCurrencySnapshot?.currencySubunit
       }),
     [item]
   );
@@ -75,7 +79,11 @@ const InvoiceListItemComponent: FC<Props> = ({ item, isSelected, onEdit }) => {
         surchargeType: item.surchargeType,
         surchargeAmount: Number(item.surchargeAmountCents),
         surchargePercent: item.surchargePercent,
-        invoicePayments: item.invoicePayments
+        invoicePayments: item.invoicePayments,
+        withholdingRate: item.withholdingRate,
+        fiscalStampEnabled: item.fiscalStampEnabled,
+        currencyCode: item.invoiceCurrencySnapshot?.currencyCode,
+        currencySubunit: item.invoiceCurrencySnapshot?.currencySubunit
       }),
     [item]
   );

@@ -19,9 +19,9 @@ import { InvoiceFormMode } from '../../shared/enums/invoiceFormMode';
 
 import { useFormDirtyCheck } from '../../shared/hooks/form/useFormDirtyCheck';
 
-import { useAppDispatch } from '../../state/configureStore';
+import { useAppDispatch, useAppSelector } from '../../state/configureStore';
 import { DEFAULT_TABLE_FIELD_SORT_ORDERS } from '../../state/constant';
-import { addToast, disableLoadingCursor, enableLoadingCursor } from '../../state/pageSlice';
+import { addToast, disableLoadingCursor, enableLoadingCursor, selectSettings } from '../../state/pageSlice';
 import { InvoiceForm } from './Form/index';
 import { InvoicesPreview } from './Preview';
 
@@ -48,6 +48,7 @@ const InvoiceFormComponent: FC<Props> = ({
   const debounceTimerRef = useRef<number | undefined>(undefined);
   const [, startTransition] = useTransition();
   const dispatch = useAppDispatch();
+  const storeSettings = useAppSelector(selectSettings);
   const { t } = useTranslation();
   const initialFormRef = useRef<InvoiceFromData | undefined>(undefined);
 
@@ -91,6 +92,8 @@ const InvoiceFormComponent: FC<Props> = ({
             invoiceType: type,
             status: type === InvoiceType.quotation ? InvoiceStatus.open : InvoiceStatus.unpaid,
             taxRate: 0,
+            withholdingRate: 0,
+            fiscalStampEnabled: false,
             isArchived: false,
             discountAmountCents: '0',
             discountPercent: 0,
@@ -100,7 +103,7 @@ const InvoiceFormComponent: FC<Props> = ({
             invoiceItems: [],
             invoicePayments: [],
             invoiceAttachments: [],
-            language: Language.en,
+            language: storeSettings?.language ?? Language.fr,
             invoiceCustomization: {
               color: '#006400',
               logoSize: SizeType.medium,
@@ -122,7 +125,7 @@ const InvoiceFormComponent: FC<Props> = ({
       initialFormRef.current = initial;
       setInvoiceForm(initial);
     });
-  }, [invoice, type, startTransition]);
+  }, [invoice, type, storeSettings?.language, startTransition]);
 
   const deferredInvoiceForm = useDeferredValue(invoiceForm);
 
@@ -184,6 +187,20 @@ const InvoiceFormComponent: FC<Props> = ({
                 businessFileType: preset.businessFileType ?? current.invoiceBusinessSnapshot?.businessFileType,
                 businessFileName: preset.businessFileName ?? current.invoiceBusinessSnapshot?.businessFileName,
                 businessVatCode: preset.businessVatCode ?? current.invoiceBusinessSnapshot?.businessVatCode,
+                businessCommercialRegisterNumber:
+                  preset.businessCommercialRegisterNumber ??
+                  current.invoiceBusinessSnapshot?.businessCommercialRegisterNumber,
+                businessTaxIdentificationNumber:
+                  preset.businessTaxIdentificationNumber ??
+                  current.invoiceBusinessSnapshot?.businessTaxIdentificationNumber,
+                businessStatisticalIdentificationNumber:
+                  preset.businessStatisticalIdentificationNumber ??
+                  current.invoiceBusinessSnapshot?.businessStatisticalIdentificationNumber,
+                businessTaxArticleNumber:
+                  preset.businessTaxArticleNumber ?? current.invoiceBusinessSnapshot?.businessTaxArticleNumber,
+                businessAutoEntrepreneurRegistrationNumber:
+                  preset.businessAutoEntrepreneurRegistrationNumber ??
+                  current.invoiceBusinessSnapshot?.businessAutoEntrepreneurRegistrationNumber,
                 businessCountryCode: preset.businessCountryCode ?? current.invoiceBusinessSnapshot?.businessCountryCode,
                 businessCode: preset.businessCode ?? current.invoiceBusinessSnapshot?.businessCode,
                 businessPeppolEndpointId:
@@ -205,6 +222,19 @@ const InvoiceFormComponent: FC<Props> = ({
                 clientCode: preset.clientCode ?? current.invoiceClientSnapshot?.clientCode,
                 clientAdditional: preset.clientAdditional ?? current.invoiceClientSnapshot?.clientAdditional,
                 clientVatCode: preset.clientVatCode ?? current.invoiceClientSnapshot?.clientVatCode,
+                clientCommercialRegisterNumber:
+                  preset.clientCommercialRegisterNumber ??
+                  current.invoiceClientSnapshot?.clientCommercialRegisterNumber,
+                clientTaxIdentificationNumber:
+                  preset.clientTaxIdentificationNumber ?? current.invoiceClientSnapshot?.clientTaxIdentificationNumber,
+                clientStatisticalIdentificationNumber:
+                  preset.clientStatisticalIdentificationNumber ??
+                  current.invoiceClientSnapshot?.clientStatisticalIdentificationNumber,
+                clientTaxArticleNumber:
+                  preset.clientTaxArticleNumber ?? current.invoiceClientSnapshot?.clientTaxArticleNumber,
+                clientAutoEntrepreneurRegistrationNumber:
+                  preset.clientAutoEntrepreneurRegistrationNumber ??
+                  current.invoiceClientSnapshot?.clientAutoEntrepreneurRegistrationNumber,
                 clientCountryCode: preset.clientCountryCode ?? current.invoiceClientSnapshot?.clientCountryCode,
                 clientPeppolEndpointId:
                   preset.clientPeppolEndpointId ?? current.invoiceClientSnapshot?.clientPeppolEndpointId,

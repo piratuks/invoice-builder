@@ -32,7 +32,12 @@ export const Form: FC<Props> = ({ handleChange = () => {}, client }) => {
     peppolEndpointSchemeId: client?.peppolEndpointSchemeId ?? '',
     buyerReference: client?.buyerReference ?? '',
     peppolEndpointId: client?.peppolEndpointId ?? '',
-    countryCode: client?.countryCode ?? '',
+    countryCode: client?.countryCode ?? 'DZ',
+    commercialRegisterNumber: client?.commercialRegisterNumber ?? '',
+    taxIdentificationNumber: client?.taxIdentificationNumber ?? '',
+    statisticalIdentificationNumber: client?.statisticalIdentificationNumber ?? '',
+    taxArticleNumber: client?.taxArticleNumber ?? '',
+    autoEntrepreneurRegistrationNumber: client?.autoEntrepreneurRegistrationNumber ?? '',
     isArchived: client?.isArchived ?? false
   });
   const [errors, setErrors] = useState({
@@ -80,7 +85,12 @@ export const Form: FC<Props> = ({ handleChange = () => {}, client }) => {
       peppolEndpointSchemeId: client?.peppolEndpointSchemeId ?? '',
       buyerReference: client?.buyerReference ?? '',
       peppolEndpointId: client?.peppolEndpointId ?? '',
-      countryCode: client?.countryCode ?? '',
+      countryCode: client?.countryCode ?? 'DZ',
+      commercialRegisterNumber: client?.commercialRegisterNumber ?? '',
+      taxIdentificationNumber: client?.taxIdentificationNumber ?? '',
+      statisticalIdentificationNumber: client?.statisticalIdentificationNumber ?? '',
+      taxArticleNumber: client?.taxArticleNumber ?? '',
+      autoEntrepreneurRegistrationNumber: client?.autoEntrepreneurRegistrationNumber ?? '',
       isArchived: client?.isArchived ?? false
     };
     initialFormRef.current = initial;
@@ -207,6 +217,50 @@ export const Form: FC<Props> = ({ handleChange = () => {}, client }) => {
           onChange={e => update('vatCode', e.target.value)}
         />
       </Grid>
+      {form.countryCode.toUpperCase() === 'DZ' && (
+        <>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              label={t('algeria.commercialRegisterNumber')}
+              fullWidth
+              value={form.commercialRegisterNumber}
+              onChange={e => update('commercialRegisterNumber', e.target.value)}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              label={t('algeria.taxIdentificationNumber')}
+              fullWidth
+              value={form.taxIdentificationNumber}
+              onChange={e => update('taxIdentificationNumber', e.target.value)}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              label={t('algeria.statisticalIdentificationNumber')}
+              fullWidth
+              value={form.statisticalIdentificationNumber}
+              onChange={e => update('statisticalIdentificationNumber', e.target.value)}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              label={t('algeria.taxArticleNumber')}
+              fullWidth
+              value={form.taxArticleNumber}
+              onChange={e => update('taxArticleNumber', e.target.value)}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField
+              label={t('algeria.autoEntrepreneurRegistrationNumber')}
+              fullWidth
+              value={form.autoEntrepreneurRegistrationNumber}
+              onChange={e => update('autoEntrepreneurRegistrationNumber', e.target.value)}
+            />
+          </Grid>
+        </>
+      )}
       {(settings?.ublON || settings?.xrechnungON) && (
         <Grid size={{ xs: 12, md: 6 }}>
           <TextField

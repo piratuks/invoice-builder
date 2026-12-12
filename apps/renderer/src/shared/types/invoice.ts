@@ -44,6 +44,8 @@ export interface TaxForm {
   taxType?: InvoiceTaxType;
   taxRate?: number;
   taxName?: string;
+  withholdingRate?: number;
+  fiscalStampEnabled?: boolean;
   invoiceItems: InvoiceItem[];
 }
 export interface AttachmentForm {

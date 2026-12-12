@@ -65,9 +65,13 @@ const FinancialInfoComponent: FC<Props> = ({
     shippingAmountFormatted,
     totalAmountPaidFormatted,
     balanceDueFormatted,
+    withholdingAmountFormatted,
+    fiscalStampAmountFormatted,
     shippingAmount,
     surchargeAmount,
-    discountAmount
+    discountAmount,
+    withholdingAmount,
+    fiscalStampAmount
   } = useMemo(
     () =>
       getFinancialData({
@@ -86,7 +90,9 @@ const FinancialInfoComponent: FC<Props> = ({
         surchargeType: invoiceForm?.surchargeType,
         surchargePercent: invoiceForm?.surchargePercent,
         taxType: invoiceForm?.taxType,
-        invoicePayments: invoiceForm?.invoicePayments ?? []
+        invoicePayments: invoiceForm?.invoicePayments ?? [],
+        withholdingRate: invoiceForm?.withholdingRate,
+        fiscalStampEnabled: invoiceForm?.fiscalStampEnabled
       }),
     [storeSettings, invoiceForm]
   );
@@ -105,6 +111,8 @@ const FinancialInfoComponent: FC<Props> = ({
       taxType: invoiceForm?.taxType,
       taxRate: invoiceForm?.taxRate,
       taxName: invoiceForm?.taxName,
+      withholdingRate: invoiceForm?.withholdingRate,
+      fiscalStampEnabled: invoiceForm?.fiscalStampEnabled,
       invoiceItems: invoiceForm?.invoiceItems ?? []
     };
   }, [invoiceForm]);
@@ -239,6 +247,16 @@ const FinancialInfoComponent: FC<Props> = ({
 
           {invoiceForm?.surchargeType !== DiscountType.percentage && t('invoices.surcharge')}
         </Typography>
+        {withholdingAmount > 0 && (
+          <Typography component="div" variant="body1" sx={{ fontWeight: 500 }}>
+            {t('algeria.withholding')}
+          </Typography>
+        )}
+        {fiscalStampAmount > 0 && (
+          <Typography component="div" variant="body1" sx={{ fontWeight: 500 }}>
+            {t('algeria.fiscalStamp')}
+          </Typography>
+        )}
         <Typography
           component="div"
           variant="body1"
@@ -340,6 +358,16 @@ const FinancialInfoComponent: FC<Props> = ({
         >
           {surchargeAmountFormatted}
         </Typography>
+        {withholdingAmount > 0 && (
+          <Typography component="div" variant="body1" sx={{ fontWeight: 500 }}>
+            {withholdingAmountFormatted}
+          </Typography>
+        )}
+        {fiscalStampAmount > 0 && (
+          <Typography component="div" variant="body1" sx={{ fontWeight: 500 }}>
+            {fiscalStampAmountFormatted}
+          </Typography>
+        )}
         <Typography
           component="div"
           variant="body1"
@@ -403,6 +431,7 @@ const FinancialInfoComponent: FC<Props> = ({
       />
       <TaxDropdown
         isOpen={isDropdownOpenTaxes}
+        isAlgerian={invoiceForm?.invoiceBusinessSnapshot?.businessCountryCode?.toUpperCase() === 'DZ'}
         onClose={() => handleOnClose(setIsDropdownOpenTaxes)}
         onOpen={() => handleOnOpen(setIsDropdownOpenTaxes)}
         onClick={data => {

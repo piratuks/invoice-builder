@@ -9,6 +9,11 @@ export interface BusinessMeta {
   website?: string;
   additional?: string;
   vatCode?: string;
+  commercialRegisterNumber?: string;
+  taxIdentificationNumber?: string;
+  statisticalIdentificationNumber?: string;
+  taxArticleNumber?: string;
+  autoEntrepreneurRegistrationNumber?: string;
   peppolEndpointId?: string;
   countryCode?: string;
   code?: string;
@@ -44,6 +49,11 @@ export interface BusinessAddMeta {
   website?: string;
   additional?: string;
   vatCode?: string;
+  commercialRegisterNumber?: string;
+  taxIdentificationNumber?: string;
+  statisticalIdentificationNumber?: string;
+  taxArticleNumber?: string;
+  autoEntrepreneurRegistrationNumber?: string;
   peppolEndpointId?: string;
   countryCode?: string;
   code?: string;

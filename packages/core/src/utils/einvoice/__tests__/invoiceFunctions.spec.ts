@@ -152,4 +152,33 @@ describe('calculateInvoiceTotals', () => {
     expect(result.payableTotal).toBeGreaterThan(0);
     expect(result.vatGroups.length).toBeGreaterThan(0);
   });
+
+  it('applies Algerian withholding and fiscal stamp only to DZD invoices when enabled', () => {
+    const invoice = {
+      invoiceItems: [
+        item({
+          quantity: '1',
+          taxRate: 0,
+          taxType: undefined,
+          invoiceItemSnapshot: { parentInvoiceItemId: 1, itemName: 'Item', unitPriceCents: '100000' }
+        })
+      ],
+      taxRate: 19,
+      taxType: InvoiceTaxType.exclusive,
+      withholdingRate: 10,
+      fiscalStampEnabled: true,
+      invoiceCurrencySnapshot: { currencyCode: 'DZD', currencySymbol: 'DA', currencySubunit: 100 }
+    } as InvoiceRow;
+
+    expect(calculateInvoiceTotals(invoice)).toMatchObject({
+      subtotalNet: 100000,
+      taxTotal: 19000,
+      withholdingTotal: 10000,
+      fiscalStampTotal: 1200,
+      payableTotal: 110200
+    });
+    expect(
+      calculateInvoiceTotals({ ...invoice, invoiceCurrencySnapshot: { currencyCode: 'EUR' } } as InvoiceRow)
+    ).toMatchObject({ fiscalStampTotal: 0 });
+  });
 });

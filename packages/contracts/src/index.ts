@@ -43,3 +43,4 @@ export * from './types/unit';
 export * from './types/updater';
 
 export * from './utils/allocateDiscount';
+export * from './utils/algeria';

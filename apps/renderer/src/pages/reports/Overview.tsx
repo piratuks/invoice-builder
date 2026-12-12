@@ -72,7 +72,11 @@ const OverviewComponent: FC<Props> = ({ reportDateType, groupedMeta, dates, curr
         surchargeType: inv.surchargeType,
         surchargeAmount: Number(inv.surchargeAmountCents),
         surchargePercent: inv.surchargePercent,
-        includeTax: true
+        includeTax: true,
+        withholdingRate: inv.withholdingRate,
+        fiscalStampEnabled: inv.fiscalStampEnabled,
+        currencyCode: inv.invoiceCurrencySnapshot?.currencyCode,
+        currencySubunit: inv.invoiceCurrencySnapshot?.currencySubunit
       });
       const totalAmount = totalAmountCents / (inv.invoiceCurrencySnapshot?.currencySubunit ?? 0);
       return {
@@ -96,7 +100,11 @@ const OverviewComponent: FC<Props> = ({ reportDateType, groupedMeta, dates, curr
             surchargeType: inv.surchargeType,
             surchargeAmount: Number(inv.surchargeAmountCents),
             surchargePercent: inv.surchargePercent,
-            includeTax: true
+            includeTax: true,
+            withholdingRate: inv.withholdingRate,
+            fiscalStampEnabled: inv.fiscalStampEnabled,
+            currencyCode: inv.invoiceCurrencySnapshot?.currencyCode,
+            currencySubunit: inv.invoiceCurrencySnapshot?.currencySubunit
           });
           const revenue = totalAmountCents / (inv.invoiceCurrencySnapshot?.currencySubunit ?? 0);
 

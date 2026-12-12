@@ -15,6 +15,8 @@ export interface CalculatedInvoice {
   shippingTotal: number;
   surchargeTotal: number;
   taxTotal: number;
+  withholdingTotal: number;
+  fiscalStampTotal: number;
   payableTotal: number;
   vatGroups: { rate: number; taxable: number; tax: number }[];
 }

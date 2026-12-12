@@ -8,6 +8,11 @@ export interface Client {
   code?: string;
   additional?: string;
   vatCode?: string;
+  commercialRegisterNumber?: string;
+  taxIdentificationNumber?: string;
+  statisticalIdentificationNumber?: string;
+  taxArticleNumber?: string;
+  autoEntrepreneurRegistrationNumber?: string;
   peppolEndpointId?: string;
   countryCode?: string;
   peppolEndpointSchemeId?: string;
@@ -29,6 +34,11 @@ export interface ClientAdd {
   code?: string;
   additional?: string;
   vatCode?: string;
+  commercialRegisterNumber?: string;
+  taxIdentificationNumber?: string;
+  statisticalIdentificationNumber?: string;
+  taxArticleNumber?: string;
+  autoEntrepreneurRegistrationNumber?: string;
   peppolEndpointId?: string;
   countryCode?: string;
   peppolEndpointSchemeId?: string;

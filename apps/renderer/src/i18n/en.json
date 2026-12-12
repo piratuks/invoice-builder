@@ -4,6 +4,19 @@
     "title": "Invoice Builder",
     "version": "Version"
   },
+  "algeria": {
+    "autoEntrepreneurRegistrationNumber": "Auto-entrepreneur registration number",
+    "commercialRegisterNumber": "Commercial register (RC)",
+    "exempt": "Exempt (0%)",
+    "exemptTaxName": "VAT exempt",
+    "fiscalStamp": "Fiscal stamp",
+    "fiscalStampCashOnly": "Apply fiscal stamp (cash settlements only)",
+    "statisticalIdentificationNumber": "Statistical identification number (NIS)",
+    "taxArticleNumber": "Tax article number (AI)",
+    "taxIdentificationNumber": "Tax identification number (NIF)",
+    "withholding": "Withholding at source",
+    "withholdingRate": "Withholding at source (%)"
+  },
   "ariaLabel": {
     "add": "Add",
     "ascending": "Ascending",

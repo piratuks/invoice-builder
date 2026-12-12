@@ -35,6 +35,7 @@ import type {
 } from '../../../shared/types/invoice';
 
 import { getInvoiceTotal, getPaidAmount } from '@invoice-builder/pdf/invoiceFunctions';
+import { useGetCurrenciesQuery } from '../../../shared/api/currenciesApi';
 import { useAppDispatch, useAppSelector } from '../../../state/configureStore';
 import { addToast, disableLoadingCursor, enableLoadingCursor, selectSettings } from '../../../state/pageSlice';
 import { NotesSelector } from './../Form/NotesSelector';
@@ -100,6 +101,7 @@ const InvoiceFormComponent: FC<Props> = ({
 
   const dispatch = useAppDispatch();
   const [retrieveXML, { isFetching: isXMLFetching }] = useLazyGetEInvoiceXMLQuery();
+  const { data: currencies = [] } = useGetCurrenciesQuery();
 
   useEffect(() => {
     if (!isXMLFetching) return;
@@ -195,10 +197,30 @@ const InvoiceFormComponent: FC<Props> = ({
 
       if (!invoiceForm) return;
 
+      const dinar =
+        !invoiceForm.currencyId &&
+        !invoiceForm.invoiceCurrencySnapshot?.currencyCode &&
+        data.countryCode?.toUpperCase() === 'DZ'
+          ? currencies.find(currency => currency.code === 'DZD')
+          : undefined;
+
       startTransition(() => {
         setInvoiceForm({
           ...invoiceForm,
           businessId: data.id,
+          ...(dinar
+            ? {
+                currencyId: dinar.id,
+                currencyFormat: dinar.format,
+                invoiceCurrencySnapshot: {
+                  ...invoiceForm.invoiceCurrencySnapshot,
+                  parentInvoiceId: invoiceForm.id,
+                  currencyCode: dinar.code,
+                  currencySymbol: dinar.symbol,
+                  currencySubunit: dinar.subunit
+                }
+              }
+            : {}),
           invoiceBusinessSnapshot: {
             ...invoiceForm?.invoiceBusinessSnapshot,
             parentInvoiceId: invoiceForm?.id,
@@ -216,6 +238,11 @@ const InvoiceFormComponent: FC<Props> = ({
             businessFileType: data.fileType,
             businessFileName: data.fileName,
             businessVatCode: data.vatCode,
+            businessCommercialRegisterNumber: data.commercialRegisterNumber,
+            businessTaxIdentificationNumber: data.taxIdentificationNumber,
+            businessStatisticalIdentificationNumber: data.statisticalIdentificationNumber,
+            businessTaxArticleNumber: data.taxArticleNumber,
+            businessAutoEntrepreneurRegistrationNumber: data.autoEntrepreneurRegistrationNumber,
             businessCountryCode: data.countryCode,
             businessCode: data.code,
             businessPeppolEndpointId: data.peppolEndpointId,
@@ -224,7 +251,7 @@ const InvoiceFormComponent: FC<Props> = ({
         });
       });
     },
-    [handleOnClose, setInvoiceForm, invoiceForm]
+    [handleOnClose, setInvoiceForm, invoiceForm, currencies]
   );
 
   const handleOnClickBank = useCallback(
@@ -419,6 +446,11 @@ const InvoiceFormComponent: FC<Props> = ({
             clientCode: data.code,
             clientAdditional: data.additional,
             clientVatCode: data.vatCode,
+            clientCommercialRegisterNumber: data.commercialRegisterNumber,
+            clientTaxIdentificationNumber: data.taxIdentificationNumber,
+            clientStatisticalIdentificationNumber: data.statisticalIdentificationNumber,
+            clientTaxArticleNumber: data.taxArticleNumber,
+            clientAutoEntrepreneurRegistrationNumber: data.autoEntrepreneurRegistrationNumber,
             clientCountryCode: data.countryCode,
             clientPeppolEndpointId: data.peppolEndpointId,
             clientPeppolEndpointSchemeId: data.peppolEndpointSchemeId,
@@ -668,7 +700,11 @@ const InvoiceFormComponent: FC<Props> = ({
       shippingFee: Number(newInvoiceForm?.shippingFeeCents ?? 0),
       surchargeType: newInvoiceForm?.surchargeType,
       surchargeAmount: Number(newInvoiceForm?.surchargeAmountCents ?? 0),
-      surchargePercent: newInvoiceForm?.surchargePercent
+      surchargePercent: newInvoiceForm?.surchargePercent,
+      withholdingRate: newInvoiceForm?.withholdingRate,
+      fiscalStampEnabled: newInvoiceForm?.fiscalStampEnabled,
+      currencyCode: newInvoiceForm?.invoiceCurrencySnapshot?.currencyCode,
+      currencySubunit: newInvoiceForm?.invoiceCurrencySnapshot?.currencySubunit
     });
 
     if (totalAmountPaid < totalAmount && totalAmountPaid > 0) {
@@ -762,6 +798,8 @@ const InvoiceFormComponent: FC<Props> = ({
           taxName: data.taxName,
           taxRate: data.taxRate,
           taxType: data.taxType,
+          withholdingRate: data.withholdingRate ?? 0,
+          fiscalStampEnabled: data.fiscalStampEnabled ?? false,
           invoiceItems: data.invoiceItems
         });
       });

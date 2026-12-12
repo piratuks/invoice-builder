@@ -26,6 +26,13 @@ const StatusSelectorComponent: FC<Props> = ({ invoiceForm, onArchivedChanged, on
         discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),
         discountPercent: invoiceForm?.discountPercent,
         shippingFee: Number(invoiceForm?.shippingFeeCents ?? 0),
+        surchargeType: invoiceForm?.surchargeType,
+        surchargeAmount: Number(invoiceForm?.surchargeAmountCents ?? 0),
+        surchargePercent: invoiceForm?.surchargePercent,
+        withholdingRate: invoiceForm?.withholdingRate,
+        fiscalStampEnabled: invoiceForm?.fiscalStampEnabled,
+        currencyCode: invoiceForm?.invoiceCurrencySnapshot?.currencyCode,
+        currencySubunit: invoiceForm?.invoiceCurrencySnapshot?.currencySubunit,
         invoicePayments: invoiceForm?.invoicePayments ?? []
       }),
     [invoiceForm]

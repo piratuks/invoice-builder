@@ -4,6 +4,19 @@
     "title": "Invoice Builder",
     "version": "Version"
   },
+  "algeria": {
+    "autoEntrepreneurRegistrationNumber": "Numéro d’immatriculation de l’auto-entrepreneur",
+    "commercialRegisterNumber": "Registre du commerce (RC)",
+    "exempt": "Exonéré (0 %)",
+    "exemptTaxName": "TVA exonérée",
+    "fiscalStamp": "Timbre fiscal",
+    "fiscalStampCashOnly": "Appliquer le timbre fiscal (règlements en espèces uniquement)",
+    "statisticalIdentificationNumber": "Numéro d’identification statistique (NIS)",
+    "taxArticleNumber": "Article d’imposition (AI)",
+    "taxIdentificationNumber": "Numéro d’identification fiscale (NIF)",
+    "withholding": "Retenue à la source",
+    "withholdingRate": "Retenue à la source (%)"
+  },
   "ariaLabel": {
     "add": "Ajouter",
     "ascending": "Croissant",

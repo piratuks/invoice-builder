@@ -1,6 +1,7 @@
 import {
   Autocomplete,
   Box,
+  Button,
   FormControlLabel,
   Grid,
   SwipeableDrawer,
@@ -26,8 +27,9 @@ interface Props {
   onOpen?: () => void;
   onClick?: (data: TaxForm) => void;
   data?: TaxForm;
+  isAlgerian?: boolean;
 }
-const TaxDropdownComponent: FC<Props> = ({ isOpen, data, onClose, onOpen, onClick }) => {
+const TaxDropdownComponent: FC<Props> = ({ isOpen, data, isAlgerian = false, onClose, onOpen, onClick }) => {
   const { t } = useTranslation();
 
   const [selectedOption, setSelectedOption] = useState<InvoiceTaxOptionType | undefined>(undefined);
@@ -45,6 +47,8 @@ const TaxDropdownComponent: FC<Props> = ({ isOpen, data, onClose, onOpen, onClic
     taxType: undefined,
     taxRate: 0,
     taxName: '',
+    withholdingRate: 0,
+    fiscalStampEnabled: false,
     invoiceItems: []
   });
 
@@ -67,6 +71,8 @@ const TaxDropdownComponent: FC<Props> = ({ isOpen, data, onClose, onOpen, onClic
         taxType: data?.taxType,
         taxRate: data?.taxRate ?? 0,
         taxName: data?.taxName ?? '',
+        withholdingRate: data?.withholdingRate ?? 0,
+        fiscalStampEnabled: data?.fiscalStampEnabled ?? false,
         invoiceItems: data?.invoiceItems ?? []
       });
       setErrors({
@@ -100,7 +106,7 @@ const TaxDropdownComponent: FC<Props> = ({ isOpen, data, onClose, onOpen, onClic
           paper: {
             sx: {
               maxWidth: isDesktop ? '40%' : '100%',
-              height: '50%',
+              height: '80%',
               mx: 'auto',
               borderTopLeftRadius: 16,
               borderTopRightRadius: 16,
@@ -175,6 +181,41 @@ const TaxDropdownComponent: FC<Props> = ({ isOpen, data, onClose, onOpen, onClic
                   validateField('taxRate', (e ?? '').toString());
                 }}
               />
+            </Grid>
+          )}
+          {isAlgerian && selectedOption !== InvoiceTaxOptionType.deducted && (
+            <Grid size={{ xs: 12, md: 12 }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                {[
+                  { label: 'TVA 19%', rate: 19, name: 'TVA' },
+                  { label: 'TVA 9%', rate: 9, name: 'TVA' },
+                  { label: t('algeria.exempt'), rate: 0, name: t('algeria.exemptTaxName') }
+                ].map(option => (
+                  <Button
+                    key={option.label}
+                    variant="outlined"
+                    onClick={() => {
+                      if (selectedOption === InvoiceTaxOptionType.perItem) {
+                        setForm(prev => ({
+                          ...prev,
+                          invoiceItems: prev.invoiceItems.map(item => ({
+                            ...item,
+                            taxRate: option.rate,
+                            taxType: InvoiceItemTaxType.exclusive
+                          }))
+                        }));
+                      } else {
+                        setSelectedOption(InvoiceTaxOptionType.onTotal);
+                        update('taxType', InvoiceTaxType.exclusive);
+                        update('taxRate', option.rate);
+                      }
+                      update('taxName', option.name);
+                    }}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </Box>
             </Grid>
           )}
           <Grid size={{ xs: 12, md: 12 }}>
@@ -276,6 +317,31 @@ const TaxDropdownComponent: FC<Props> = ({ isOpen, data, onClose, onOpen, onClic
                 />
               </Box>
             </Grid>
+          )}
+          {isAlgerian && (
+            <>
+              <Grid size={{ xs: 12, md: 12 }}>
+                <AmountInput
+                  required={false}
+                  max={100}
+                  label={t('algeria.withholdingRate')}
+                  value={form.withholdingRate}
+                  decimalScale={3}
+                  onChange={value => update('withholdingRate', value ?? 0)}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, md: 12 }}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={form.fiscalStampEnabled}
+                      onChange={event => update('fiscalStampEnabled', event.target.checked)}
+                    />
+                  }
+                  label={t('algeria.fiscalStampCashOnly')}
+                />
+              </Grid>
+            </>
           )}
         </Grid>
       </SwipeableDrawer>

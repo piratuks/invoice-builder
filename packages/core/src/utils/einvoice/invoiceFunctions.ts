@@ -1,5 +1,11 @@
 import type { InvoicePayment } from '@invoice-builder/contracts';
-import { allocateDiscount, DiscountType, InvoiceItemTaxType, InvoiceTaxType } from '@invoice-builder/contracts';
+import {
+  allocateDiscount,
+  calculateAlgerianFiscalStamp,
+  DiscountType,
+  InvoiceItemTaxType,
+  InvoiceTaxType
+} from '@invoice-builder/contracts';
 
 import type { CalculatedInvoice, CalculatedLine } from '../../types/einvoice';
 import type { InvoiceItemRow, InvoiceRow } from '../../types/invoice';
@@ -92,7 +98,15 @@ export const calculateInvoiceTotals = (invoice: InvoiceRow): CalculatedInvoice =
 
   const vatGroups = aggregateVat(lines);
 
-  const payableTotal = subtotalNet + taxTotal + shippingTotal + surchargeCents;
+  const withholdingTotal = Math.round((subtotalNet * (invoice.withholdingRate ?? 0)) / 100);
+  const totalBeforeAlgerianAdjustments = subtotalNet + taxTotal + shippingTotal + surchargeCents;
+  const isDinarInvoice = invoice.invoiceCurrencySnapshot?.currencyCode?.toUpperCase() === 'DZD';
+  const currencySubunit = invoice.invoiceCurrencySnapshot?.currencySubunit || 100;
+  const fiscalStampTotal =
+    invoice.fiscalStampEnabled && isDinarInvoice
+      ? Math.round(calculateAlgerianFiscalStamp(totalBeforeAlgerianAdjustments / currencySubunit) * currencySubunit)
+      : 0;
+  const payableTotal = totalBeforeAlgerianAdjustments + fiscalStampTotal - withholdingTotal;
 
   return {
     lines,
@@ -101,6 +115,8 @@ export const calculateInvoiceTotals = (invoice: InvoiceRow): CalculatedInvoice =
     shippingTotal,
     surchargeTotal: surchargeCents,
     taxTotal,
+    withholdingTotal,
+    fiscalStampTotal,
     payableTotal,
     vatGroups
   };
