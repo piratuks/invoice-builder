@@ -140,7 +140,7 @@
     "@eslint/js": "^9.39.2",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.0.7",
     "electron": "^44.2.0",
