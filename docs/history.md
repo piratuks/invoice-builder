@@ -3,6 +3,13 @@ slug: /changelog
 title: Changelog
 ---
 
+## [DATE], version 3.4.0
+
+New features & improvements
+
+- Added an optional client purchase order number, or Order number, to invoices. The field appears on PDFs, is preserved when duplicating invoices or converting quotes to invoices, and is exported as EN 16931 BT-13 (`cac:OrderReference`) in UBL/PEPPOL and XRechnung XML.
+- Updated e-invoice reference validation so PEPPOL can use either the buyer reference (BT-10) or the order number (BT-13), while XRechnung continues to require the buyer reference (Leitweg-ID).
+
 ## 2026-12-10, version 3.3.1
 
 Bug fixes
