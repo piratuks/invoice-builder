@@ -11,6 +11,7 @@ import { TitleInfo } from './TitleInfo.js';
 interface PropsLabels {
   invoiceNoLabel: string;
   quoteNoLabel: string;
+  orderNumberLabel: string;
   dueDateLabel: string;
   dateLabel: string;
   pdfQUOTELabel: string;
@@ -32,7 +33,8 @@ const InvoiceInformationInfoComponent: FC<Props> = ({
   showInvoiceLabel,
   textAlign
 }) => {
-  const { invoiceNoLabel, quoteNoLabel, dueDateLabel, dateLabel, pdfQUOTELabel, pdfINVOICELabel } = labels;
+  const { invoiceNoLabel, quoteNoLabel, orderNumberLabel, dueDateLabel, dateLabel, pdfQUOTELabel, pdfINVOICELabel } =
+    labels;
   const fontSize = invoiceForm?.invoiceCustomization?.fontSize ?? DEFAULT_FONT_SIZES;
   const invoiceMetaRowStyle = {
     ...(fontSize === SizeType.large || fontSize === SizeType.medium
@@ -114,6 +116,25 @@ const InvoiceInformationInfoComponent: FC<Props> = ({
               ]}
             >
               {formatDate(invoiceForm.dueDate, storeSettings.dateFormat)}
+            </Text>
+          </View>
+        )}
+        {invoiceForm?.orderNumber?.trim() && (
+          <View style={invoiceMetaRowStyle}>
+            <Text style={[PDF_STYLES.regularBold, { fontSize: FONT_SIZES[fontSize].regularBold }]}>
+              {orderNumberLabel}:{' '}
+            </Text>
+            <Text
+              style={[
+                PDF_STYLES.regular,
+                PDF_STYLES.invoiceMetaValue,
+                {
+                  fontSize: FONT_SIZES[fontSize].regular,
+                  textAlign: textAlign ?? 'right'
+                }
+              ]}
+            >
+              {invoiceForm.orderNumber.trim()}
             </Text>
           </View>
         )}

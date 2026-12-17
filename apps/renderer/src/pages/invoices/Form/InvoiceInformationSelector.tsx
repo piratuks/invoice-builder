@@ -76,6 +76,15 @@ const InvoiceInformationSelectorComponent: FC<Props> = ({ type, invoiceForm, onE
                   {t('invoices.dueDateAt', { date: formatDate(invoiceForm.dueDate, storeSettings.dateFormat) })}
                 </Typography>
               )}
+              {invoiceForm?.orderNumber?.trim() && (
+                <Typography
+                  component="div"
+                  variant="body2"
+                  sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                >
+                  {t('invoices.orderNumberAt', { orderNumber: invoiceForm.orderNumber.trim() })}
+                </Typography>
+              )}
             </>
           }
           disableTypography

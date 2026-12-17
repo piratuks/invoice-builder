@@ -115,6 +115,7 @@ const InvoiceFormComponent: FC<Props> = ({
       invoiceType: invoiceForm?.invoiceType,
       issuedAt: invoiceForm?.issuedAt,
       invoiceNumber: invoiceForm?.invoiceNumber,
+      orderNumber: invoiceForm?.orderNumber,
       dueDate: invoiceForm?.dueDate,
       invoicePrefix: invoiceForm?.invoicePrefix,
       invoiceSuffix: invoiceForm?.invoiceSuffix,
@@ -126,6 +127,7 @@ const InvoiceFormComponent: FC<Props> = ({
       invoiceForm?.invoiceType,
       invoiceForm?.issuedAt,
       invoiceForm?.invoiceNumber,
+      invoiceForm?.orderNumber,
       invoiceForm?.dueDate,
       invoiceForm?.invoicePrefix,
       invoiceForm?.invoiceSuffix,
@@ -590,6 +592,7 @@ const InvoiceFormComponent: FC<Props> = ({
           ...invoiceForm,
           issuedAt: data.issuedAt ?? '',
           invoiceNumber: data.invoiceNumber ?? '',
+          orderNumber: data.orderNumber,
           dueDate: data.dueDate,
           invoicePrefix: data.invoicePrefix,
           invoiceSuffix: data.invoiceSuffix

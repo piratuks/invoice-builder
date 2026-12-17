@@ -30,6 +30,7 @@ const settings: PdfSettings = { amountFormat: AmountFormat.enUS, dateFormat: Dat
 const pdfTexts = {
   invoiceNo: 'Invoice no.',
   quoteNo: 'Quote no.',
+  orderNumber: 'Order no.',
   date: 'Date',
   dueDate: 'Due date',
   pdfINVOICE: 'Invoice',
@@ -51,6 +52,7 @@ describe.each([SizeType.small, SizeType.medium, SizeType.large])('header alignme
         invoiceType: InvoiceType.invoice,
         invoicePrefix: 'INV-',
         invoiceNumber: '1042',
+        orderNumber: 'PO-55',
         issuedAt: '2026-01-15',
         dueDate: '2026-02-15',
         invoiceBusinessSnapshot: {
@@ -93,8 +95,9 @@ describe.each([SizeType.small, SizeType.medium, SizeType.large])('header alignme
       });
       expect(metadata.style.textAlign).toBe(textAlign ?? '');
       expect(screen.getByText('Invoice no.:')).toBeInTheDocument();
+      expect(screen.getByText('Order no.:')).toBeInTheDocument();
 
-      for (const content of ['INV-1042', '01/15/2026', '02/15/2026']) {
+      for (const content of ['INV-1042', '01/15/2026', '02/15/2026', 'PO-55']) {
         const value = screen.getByText(content);
         const row = value.parentElement!;
 

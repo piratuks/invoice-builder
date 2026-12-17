@@ -680,6 +680,41 @@ describe('invoice retrieval', () => {
       data: [{ header: 'Project', sortOrder: 6, alignment: Alignment.left }]
     });
   });
+
+  it('persists, updates, duplicates, and converts invoice orderNumber', async () => {
+    const businessId = await insertBusiness(db, 'Order Business', 'OB');
+    const clientId = await insertClient(db, 'Order Client', 'OC');
+    const currencyId = await getCurrencyId(db, 'USD');
+
+    const invoicePayload = createInvoicePayload(businessId, clientId, currencyId, '10');
+    invoicePayload.orderNumber = 'PO-2026-100';
+
+    const added = await addInvoice(db, invoicePayload);
+    expect(added.success).toBe(true);
+    const savedInvoice = added.data as Invoice;
+    expect(savedInvoice.orderNumber).toBe('PO-2026-100');
+
+    const updated = await updateInvoice(db, { ...savedInvoice, orderNumber: 'PO-2026-101' });
+    expect(updated.success).toBe(true);
+    expect((updated.data as Invoice).orderNumber).toBe('PO-2026-101');
+
+    const duplicated = await duplicateInvoice(db, savedInvoice.id, InvoiceType.invoice);
+    expect(duplicated.success).toBe(true);
+    expect((duplicated.data as Invoice).orderNumber).toBe('PO-2026-101');
+
+    const quotePayload = createInvoicePayload(businessId, clientId, currencyId, '20', InvoiceType.quotation);
+    quotePayload.orderNumber = 'PO-QUOTE-20';
+    const addedQuote = await addInvoice(db, quotePayload);
+    expect(addedQuote.success).toBe(true);
+
+    const savedQuote = addedQuote.data as Invoice;
+    const converted = await duplicateInvoice(db, savedQuote.id, InvoiceType.invoice);
+    expect(converted.success).toBe(true);
+
+    const allInvoices = await getAllInvoices(db, InvoiceType.invoice);
+    const convertedInvoice = allInvoices.data.find(inv => inv.convertedFromQuotationId === savedQuote.id);
+    expect(convertedInvoice?.orderNumber).toBe('PO-QUOTE-20');
+  });
 });
 
 describe('invoice service errors', () => {

@@ -223,6 +223,7 @@ export interface InvoiceMeta {
   issuedAt: string;
   dueDate?: string;
   invoiceNumber: string;
+  orderNumber?: string;
   isArchived: boolean;
   status: InvoiceStatus;
   customerNotes?: string;
@@ -284,6 +285,7 @@ export interface InvoiceAddMeta {
   issuedAt?: string;
   dueDate?: string;
   invoiceNumber?: string;
+  orderNumber?: string;
   isArchived?: boolean;
   status?: InvoiceStatus;
   customerNotes?: string;

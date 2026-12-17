@@ -20,6 +20,7 @@ import type { InvoiceFromData } from '../../../../shared/types/formData';
 import { store } from '../../../../state/configureStore';
 import { setSettings } from '../../../../state/pageSlice';
 import { InvoiceForm } from '../index';
+import { InvoiceInformationSelector } from '../InvoiceInformationSelector';
 
 const mockApi = {
   getAllBanks: vi.fn().mockResolvedValue({ success: true, data: [] }),
@@ -454,6 +455,7 @@ vi.mock('../Dropdowns/InvoiceInformationDropdown', () => ({
         onClick({
           issuedAt: '2024-05-10',
           invoiceNumber: 'INV-42',
+          orderNumber: 'PO-42',
           dueDate: '2024-05-20',
           invoicePrefix: 'PRE',
           invoiceSuffix: 'SUF'
@@ -630,6 +632,7 @@ function InvoiceFormHarness({ initial = baseForm }: { initial?: InvoiceFromData 
       <div data-testid="currency-id">{invoiceForm?.currencyId}</div>
       <div data-testid="business-name">{invoiceForm?.invoiceBusinessSnapshot?.businessName ?? 'none'}</div>
       <div data-testid="invoice-number">{invoiceForm?.invoiceNumber ?? 'none'}</div>
+      <div data-testid="order-number">{invoiceForm?.orderNumber ?? 'none'}</div>
       <div data-testid="payment-method">{invoiceForm?.invoicePayments?.[0]?.paymentMethod ?? 'none'}</div>
       <div data-testid="payment-amount">{invoiceForm?.invoicePayments?.[0]?.amountCents ?? 'none'}</div>
       <div data-testid="payment-count">{invoiceForm?.invoicePayments?.length ?? 0}</div>
@@ -719,6 +722,30 @@ describe('InvoiceForm branching behaviors', () => {
     await user.click(screen.getByRole('button', { name: /select-invoice-info/i }));
 
     expect(screen.getByTestId('invoice-number')).toHaveTextContent('INV-42');
+    expect(screen.getByTestId('order-number')).toHaveTextContent('PO-42');
+  });
+
+  it('displays orderNumber in InvoiceInformationSelector only when non-empty', () => {
+    const { rerender } = render(
+      <InvoiceInformationSelector
+        type={InvoiceType.invoice}
+        invoiceForm={{ ...baseForm, orderNumber: 'PO-900' }}
+        onEdit={vi.fn()}
+      />,
+      { wrapper }
+    );
+
+    expect(screen.getByText('Order no.: PO-900')).toBeInTheDocument();
+
+    rerender(
+      <InvoiceInformationSelector
+        type={InvoiceType.invoice}
+        invoiceForm={{ ...baseForm, orderNumber: '   ' }}
+        onEdit={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText(/Order no\.:/)).not.toBeInTheDocument();
   });
 
   it('adds a payment when the payment action is triggered', async () => {

@@ -110,10 +110,11 @@ describe('Preview information branches', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('switches invoice labels and conditionally renders title and dates', () => {
+  it('switches invoice labels and conditionally renders title, dates, and order number', () => {
     const labels: ComponentProps<typeof InvoiceInformationInfo>['labels'] = {
       invoiceNoLabel: 'Invoice no.',
       quoteNoLabel: 'Quote no.',
+      orderNumberLabel: 'Order no.',
       dueDateLabel: 'Due date',
       dateLabel: 'Date',
       pdfQUOTELabel: 'Quotation',
@@ -124,6 +125,7 @@ describe('Preview information branches', () => {
       invoicePrefix: 'INV-',
       invoiceNumber: '1042',
       invoiceSuffix: '-A',
+      orderNumber: 'PO-7788',
       issuedAt: '2026-01-15',
       dueDate: '2026-02-15'
     } as InvoiceAdd;
@@ -141,10 +143,12 @@ describe('Preview information branches', () => {
     expect(screen.getByText(/Invoice no\./)).toBeInTheDocument();
     expect(screen.getByText('01/15/2026')).toBeInTheDocument();
     expect(screen.getByText('02/15/2026')).toBeInTheDocument();
+    expect(screen.getByText(/Order no\./)).toBeInTheDocument();
+    expect(screen.getByText('PO-7788')).toBeInTheDocument();
 
     rerender(
       <InvoiceInformationInfo
-        invoiceForm={{ ...invoiceForm, invoiceType: InvoiceType.quotation }}
+        invoiceForm={{ ...invoiceForm, invoiceType: InvoiceType.quotation, orderNumber: '   ' }}
         labels={labels}
         showInvoiceLabel
       />
@@ -153,6 +157,7 @@ describe('Preview information branches', () => {
     expect(screen.getByText(/Quote no\./)).toBeInTheDocument();
     expect(screen.queryByText('Date:')).not.toBeInTheDocument();
     expect(screen.queryByText('Due date:')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Order no\./)).not.toBeInTheDocument();
     expect(screen.queryByText('Quotation')).not.toBeInTheDocument();
   });
 });

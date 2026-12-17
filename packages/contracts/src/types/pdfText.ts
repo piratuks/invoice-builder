@@ -2,6 +2,7 @@ export interface PDFText {
   billTo?: string;
   quoteNo?: string;
   invoiceNo?: string;
+  orderNumber?: string;
   date?: string;
   dueDate?: string;
   customerNote?: string;

@@ -14,6 +14,7 @@ export const usePdfTexts = (
       billTo: tt('invoices.billTo'),
       invoiceNo: tt('common.invoiceNo'),
       quoteNo: tt('common.quoteNo'),
+      orderNumber: tt('common.orderNo'),
       date: tt('common.date'),
       dueDate: tt('common.dueDate'),
       customerNote: tt('invoices.customerNote'),

@@ -8,7 +8,7 @@ import i18n from '../../../../../i18n';
 import { AmountFormat, DateFormat, InvoiceType, Language } from '@invoice-builder/contracts';
 
 import { store } from '../../../../../state/configureStore';
-import { setSettings } from '../../../../../state/pageSlice';
+import { setEInvoiceUBL, setEInvoiceXRechnung, setSettings } from '../../../../../state/pageSlice';
 import { InvoiceInformationDropdown } from '../InvoiceInformationDropdown';
 
 const execute = vi.fn();
@@ -146,5 +146,51 @@ describe('InvoiceInformationDropdown', () => {
     expect(screen.getByRole('textbox', { name: /quote number/i })).toHaveValue('Q-9');
     expect(screen.getByRole('textbox', { name: /quote suffix/i })).toHaveValue('-DRAFT');
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('saves an optional order number and displays BT-13 helper text when e-invoicing is enabled', async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+
+    const { rerender } = render(
+      <InvoiceInformationDropdown
+        isOpen={true}
+        information={{ ...information, invoiceNumber: 'INV-100' }}
+        onClick={onClick}
+      />,
+      { wrapper }
+    );
+
+    expect(screen.queryByText(i18n.t('common.orderNumberHelper'))).not.toBeInTheDocument();
+
+    const orderNumberInput = screen.getByRole('textbox', { name: /order number/i });
+    await user.type(orderNumberInput, 'PO-2026-50');
+    await user.click(screen.getByRole('button', { name: i18n.t('common.save') }));
+
+    expect(onClick).toHaveBeenCalledWith(
+      expect.objectContaining({ invoiceNumber: 'INV-100', orderNumber: 'PO-2026-50' })
+    );
+
+    await act(async () => {
+      store.dispatch(setEInvoiceUBL(true));
+    });
+
+    rerender(
+      <InvoiceInformationDropdown
+        isOpen={true}
+        information={{ ...information, invoiceNumber: 'INV-100', orderNumber: 'PO-2026-50' }}
+        onClick={onClick}
+      />
+    );
+
+    expect(screen.getByText(i18n.t('common.orderNumberHelper'))).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /order number/i })).toHaveValue('PO-2026-50');
+
+    await act(async () => {
+      store.dispatch(setEInvoiceUBL(false));
+      store.dispatch(setEInvoiceXRechnung(true));
+    });
+
+    expect(screen.getByText(i18n.t('common.orderNumberHelper'))).toBeInTheDocument();
   });
 });

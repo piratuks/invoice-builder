@@ -143,6 +143,7 @@ const invoiceFields: (keyof InvoiceRow)[] = [
   'dueDate',
   'bankId',
   'invoiceNumber',
+  'orderNumber',
   'paidAt',
   'closedAt',
   'isArchived',
@@ -1276,7 +1277,7 @@ export const duplicateInvoice = async (
     const insertInvoiceSQL = `
         INSERT INTO invoices (
           "invoiceType", "convertedFromQuotationId", "businessId", "clientId", "currencyId",
-          "issuedAt", "dueDate", "invoiceNumber", "isArchived", "status", "customerNotes",
+          "issuedAt", "dueDate", "invoiceNumber", "orderNumber", "isArchived", "status", "customerNotes",
           "thanksNotes", "termsConditionNotes", "discountName", "language", 
           "discountType", "discountAmountCents", "discountPercent", "shippingFeeCents",
           "invoicePrefix", "invoiceSuffix", "taxName", "taxRate", "taxType", "signatureData",
@@ -1289,7 +1290,7 @@ export const duplicateInvoice = async (
           CASE 
             WHEN "dueDate" IS NULL THEN NULL
             ELSE ${getDefaultValue("date('now','start of month','+2 months','-1 day')", db.type)}
-            END, ?, 0, ?, "customerNotes",
+            END, ?, "orderNumber", 0, ?, "customerNotes",
           "thanksNotes", "termsConditionNotes", "discountName", "language", 
           "discountType", "discountAmountCents", "discountPercent", "shippingFeeCents",
           "invoicePrefix", "invoiceSuffix", "taxName", "taxRate", "taxType", "signatureData",

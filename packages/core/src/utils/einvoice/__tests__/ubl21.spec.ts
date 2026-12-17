@@ -620,4 +620,81 @@ describe('generateUBLInvoiceXML', () => {
     expect(xml).not.toContain('<cbc:StreetName>');
     expect(xml).not.toContain('<cbc:Note>');
   });
+
+  it.each([EInvoice.ubl21, EInvoice.xrechnung])(
+    'emits XML-escaped OrderReference (BT-13) between BuyerReference and AccountingSupplierParty for %s',
+    profile => {
+      const xml = generateUBLInvoiceXML(
+        baseInvoice({
+          orderNumber: '  PO-2026 & <42>  ',
+          invoiceClientSnapshot: {
+            ...baseInvoice().invoiceClientSnapshot,
+            clientBuyerReference: 'DEPT & 01'
+          } as InvoiceRow['invoiceClientSnapshot']
+        }),
+        profile
+      );
+
+      expect(xml).toContain('<cbc:BuyerReference>DEPT &amp; 01</cbc:BuyerReference>');
+      expect(xml).toMatch(/<cac:OrderReference>\s*<cbc:ID>PO-2026 &amp; &lt;42&gt;<\/cbc:ID>\s*<\/cac:OrderReference>/);
+      const buyerRefIdx = xml.indexOf('<cbc:BuyerReference>');
+      const orderRefIdx = xml.indexOf('<cac:OrderReference>');
+      const supplierIdx = xml.indexOf('<cac:AccountingSupplierParty>');
+      expect(buyerRefIdx).toBeGreaterThan(-1);
+      expect(orderRefIdx).toBeGreaterThan(buyerRefIdx);
+      expect(supplierIdx).toBeGreaterThan(orderRefIdx);
+    }
+  );
+
+  it.each([undefined, '', '   '])('omits OrderReference when orderNumber is %j', orderNumber => {
+    const xml = generateUBLInvoiceXML(baseInvoice({ orderNumber }), EInvoice.ubl21);
+    expect(xml).not.toContain('<cac:OrderReference>');
+  });
+
+  it('allows PEPPOL UBL export when orderNumber is provided without clientBuyerReference (PEPPOL-EN16931-R003)', () => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        orderNumber: 'PO-ONLY-99',
+        invoiceClientSnapshot: {
+          ...baseInvoice().invoiceClientSnapshot,
+          clientBuyerReference: undefined
+        } as InvoiceRow['invoiceClientSnapshot']
+      }),
+      EInvoice.ubl21
+    );
+
+    expect(xml).not.toContain('<cbc:BuyerReference>');
+    expect(xml).toMatch(/<cac:OrderReference>\s*<cbc:ID>PO-ONLY-99<\/cbc:ID>\s*<\/cac:OrderReference>/);
+    expect(xml.indexOf('<cac:OrderReference>')).toBeLessThan(xml.indexOf('<cac:AccountingSupplierParty>'));
+  });
+
+  it('rejects PEPPOL UBL export when both clientBuyerReference and orderNumber are missing or blank', () => {
+    expect(() =>
+      generateUBLInvoiceXML(
+        baseInvoice({
+          orderNumber: '   ',
+          invoiceClientSnapshot: {
+            ...baseInvoice().invoiceClientSnapshot,
+            clientBuyerReference: '  '
+          } as InvoiceRow['invoiceClientSnapshot']
+        }),
+        EInvoice.ubl21
+      )
+    ).toThrow('error.peppolClientReference');
+  });
+
+  it('still rejects XRechnung export when clientBuyerReference is missing even if orderNumber is provided', () => {
+    expect(() =>
+      generateUBLInvoiceXML(
+        baseInvoice({
+          orderNumber: 'PO-999',
+          invoiceClientSnapshot: {
+            ...baseInvoice().invoiceClientSnapshot,
+            clientBuyerReference: undefined
+          } as InvoiceRow['invoiceClientSnapshot']
+        }),
+        EInvoice.xrechnung
+      )
+    ).toThrow('error.xrechnungClientReference');
+  });
 });

@@ -7,6 +7,7 @@ export interface PdfTexts {
   billTo: string;
   invoiceNo: string;
   quoteNo: string;
+  orderNumber: string;
   date: string;
   dueDate: string;
   customerNote: string;

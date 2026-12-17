@@ -565,6 +565,7 @@ describe('isInvoiceCustomizationFromData', () => {
     for (const value of NON_OBJECTS_NO_ARRAY) expect(isInvoiceCustomizationFromData(value)).toBe(false);
     expectFieldRejections(isInvoiceCustomizationFromData, {}, [
       ['pdfTexts', { unknownKey: 'x' }],
+      ['pdfTexts', { orderNumber: 123 }],
       ['fieldSortOrders', { no: 'x' }],
       ['id', 'x'],
       ['parentInvoiceId', 'x'],
@@ -586,6 +587,7 @@ describe('isInvoiceCustomizationFromData', () => {
         color: '#fff',
         labelUpperCase: true,
         showQuantity: true,
+        pdfTexts: { orderNumber: 'PO #' },
         watermarkFileData: new Uint8Array([1]),
         paidWatermarkFileData: new Uint8Array([1])
       })
@@ -625,6 +627,7 @@ describe('isInvoiceFromData', () => {
         issuedAt: '2024-01-01',
         language: 'en',
         invoiceNumber: 'INV-1',
+        orderNumber: 'PO-1',
         status: 'unpaid',
         invoiceBankSnapshot: { name: 'Bank' },
         invoiceBusinessSnapshot: { businessName: 'Biz' },
@@ -658,6 +661,7 @@ describe('isInvoiceFromData', () => {
       ['issuedAt', 1],
       ['language', 1],
       ['invoiceNumber', 1],
+      ['orderNumber', 1],
       ['status', 1],
       ['taxRate', 'x'],
       ['id', 'x'],
