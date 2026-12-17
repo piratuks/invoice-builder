@@ -6,9 +6,10 @@ import { NoItem } from '../../shared/components/lists/noItem/NoItem';
 import { ReportDateType } from '@invoice-builder/pdf/reportDateType';
 import type { ClientRevenue } from '../../shared/types/clientRevenue';
 import type { Invoice } from '@invoice-builder/contracts';
-import type { InvoicesByCurrency } from '../../shared/types/invoice';
+import type { AgedReceivablesByCurrency, InvoicesByCurrency } from '../../shared/types/invoice';
 import type { ItemSales } from '../../shared/types/itemSales';
 import { getInvoiceItemTotal, getInvoiceTotal } from '@invoice-builder/pdf/invoiceFunctions';
+import { AgedReceivables } from './AgedReceivables';
 import { ClientsRevenueChart } from './ClientsRevenueChart';
 import { FinancialCards } from './FinancialCards';
 import { ItemsSalesChart } from './ItemsSalesChart';
@@ -18,9 +19,10 @@ interface Props {
   reportDateType: ReportDateType;
   currencyCode: string;
   groupedMeta: { groups: InvoicesByCurrency; invoices: Invoice[] };
+  agedReceivables: { asOf: Date; groups: AgedReceivablesByCurrency };
   dates: { from: string; to: string };
 }
-const OverviewComponent: FC<Props> = ({ reportDateType, groupedMeta, dates, currencyCode }) => {
+const OverviewComponent: FC<Props> = ({ reportDateType, groupedMeta, agedReceivables, dates, currencyCode }) => {
   const { t } = useTranslation();
   const { groups, invoices } = groupedMeta;
 
@@ -166,6 +168,13 @@ const OverviewComponent: FC<Props> = ({ reportDateType, groupedMeta, dates, curr
           </Typography>
           <>
             {groups[currencyCode] && <FinancialCards data={groups[currencyCode]} />}
+            {currencyCode && (
+              <AgedReceivables
+                currencyCode={currencyCode}
+                asOf={agedReceivables.asOf}
+                data={agedReceivables.groups[currencyCode]}
+              />
+            )}
             {groups[currencyCode] && reportData && <TrendChart data={reportData.trendChartData} />}
             {groups[currencyCode] && reportData && <ClientsRevenueChart data={reportData.clientRevenueData} />}
             {groups[currencyCode] && reportData && <ItemsSalesChart data={reportData.itemSalesData} />}

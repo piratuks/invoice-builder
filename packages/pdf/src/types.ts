@@ -58,6 +58,31 @@ export interface InvoicesByCurrency {
   [currencyCode: string]: InvoicesByCurrencyMeta;
 }
 
+export interface ReceivablesByAge {
+  notYetDue: number;
+  days1To30: number;
+  days31To60: number;
+  days61To90: number;
+  daysOver90: number;
+  noDueDate: number;
+  total: number;
+}
+
+export interface ClientReceivables extends ReceivablesByAge {
+  clientId: number;
+  clientName: string;
+}
+
+export interface AgedReceivables {
+  currencyCode: string;
+  totals: ReceivablesByAge;
+  clients: ClientReceivables[];
+}
+
+export interface AgedReceivablesByCurrency {
+  [currencyCode: string]: AgedReceivables;
+}
+
 /** Fully resolved, renderer-independent data consumed by the PDF presentation layer. */
 export interface InvoicePdfInput {
   invoiceForm: InvoicePdfData;

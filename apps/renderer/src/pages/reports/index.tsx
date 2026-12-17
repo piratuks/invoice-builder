@@ -5,7 +5,7 @@ import { useGetInvoicesQuery } from '../../shared/api/invoicesApi';
 import { InvoiceType } from '@invoice-builder/contracts';
 
 import { ReportDateType } from '@invoice-builder/pdf/reportDateType';
-import { aggregateInvoicesByCurrency } from '@invoice-builder/pdf/invoiceFunctions';
+import { aggregateInvoicesByCurrency, aggregateReceivablesByAge } from '@invoice-builder/pdf/invoiceFunctions';
 import { useAppDispatch } from '../../state/configureStore';
 import { addToast, disableLoadingCursor, enableLoadingCursor } from '../../state/pageSlice';
 import { Header } from './Header';
@@ -68,17 +68,29 @@ export const ReportsPage: FC = () => {
     return { groups: aggregateInvoicesByCurrency(invoices, dates.from, dates.to, reportDateType), invoices: invoices };
   }, [invoices, dates, reportDateType]);
 
+  const agedReceivables = useMemo(() => {
+    const asOf = new Date();
+    return { asOf, groups: aggregateReceivablesByAge(invoices, asOf) };
+  }, [invoices]);
+
+  // A currency with nothing but old debts has no group in the selected period, but must stay selectable.
+  const currencies = useMemo(
+    () => ({ ...groupedMeta.groups, ...agedReceivables.groups }),
+    [groupedMeta, agedReceivables]
+  );
+
   return (
     <>
       <Header
         onCurrencyChange={handleCurrencyChange}
         onDateChange={handleOnDateChange}
         onDateTypeChange={handleOnDateTypeChange}
-        currencies={groupedMeta.groups}
+        currencies={currencies}
       />
       <Overview
         reportDateType={reportDateType}
         groupedMeta={groupedMeta}
+        agedReceivables={agedReceivables}
         dates={dates}
         currencyCode={selectedCurrencyCode}
       />

@@ -6,24 +6,30 @@ import {
   DiscountType,
   InvoiceItemTaxType,
   InvoiceStatus,
-  InvoiceTaxType
+  InvoiceTaxType,
+  InvoiceType
 } from '@invoice-builder/contracts';
 
 import { ReportDateType } from './reportDateType.js';
 
-import type { InvoicesByCurrency, PdfSettings } from './types.js';
+import type {
+  AgedReceivablesByCurrency,
+  ClientReceivables,
+  InvoicesByCurrency,
+  PdfSettings,
+  ReceivablesByAge
+} from './types.js';
 
 import { formatAmount, getFormattedCurrency } from './formatFunctions.js';
 
 type CurrencySettings = Pick<PdfSettings, 'amountFormat'>;
 
-export const getDaysLeft = (dueDate?: string) => {
+export const getDaysLeft = (dueDate?: string, today: Date = new Date()) => {
   if (!dueDate) return 0;
 
   const d = typeof dueDate === 'string' ? parseISO(dueDate) : dueDate;
 
   const due = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const today = new Date();
   const todayDateOnly = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
   return differenceInCalendarDays(due, todayDateOnly);
@@ -365,6 +371,98 @@ export const aggregateInvoicesByCurrency = (
     group.collectionRate = group.totalAmount ? (group.totalAmountPaid / group.totalAmount) * 100 : 0;
     group.avgPerInvoice = group.invoiceCount ? group.totalAmountPaid / group.invoiceCount : 0;
   });
+
+  return result;
+};
+
+const emptyReceivables = (): ReceivablesByAge => ({
+  notYetDue: 0,
+  days1To30: 0,
+  days31To60: 0,
+  days61To90: 0,
+  daysOver90: 0,
+  noDueDate: 0,
+  total: 0
+});
+
+const getAgeBucket = (dueDate: string | undefined, today: Date): Exclude<keyof ReceivablesByAge, 'total'> => {
+  // getDaysLeft returns 0 without a due date, which would read as "due today".
+  if (!dueDate) return 'noDueDate';
+
+  const daysLate = -getDaysLeft(dueDate, today);
+
+  if (Number.isNaN(daysLate)) return 'noDueDate';
+  if (daysLate <= 0) return 'notYetDue';
+  if (daysLate <= 30) return 'days1To30';
+  if (daysLate <= 60) return 'days31To60';
+  if (daysLate <= 90) return 'days61To90';
+  return 'daysOver90';
+};
+
+const compareByOldestDebt = (a: ClientReceivables, b: ClientReceivables) =>
+  b.daysOver90 - a.daysOver90 ||
+  b.days61To90 - a.days61To90 ||
+  b.days31To60 - a.days31To60 ||
+  b.days1To30 - a.days1To30 ||
+  b.total - a.total ||
+  a.clientName.localeCompare(b.clientName);
+
+/**
+ * Groups what is still owed today by how late it is. Unlike `aggregateInvoicesByCurrency` it has no
+ * report period: an old unpaid invoice must not drop out because it was issued before the period.
+ */
+export const aggregateReceivablesByAge = (invoices: Invoice[], today: Date = new Date()): AgedReceivablesByCurrency => {
+  const result: AgedReceivablesByCurrency = {};
+
+  invoices.forEach(invoice => {
+    const currency = invoice.invoiceCurrencySnapshot;
+    const isSettled = invoice.status === InvoiceStatus.paid || invoice.status === InvoiceStatus.closed;
+    if (!currency || isSettled || invoice.invoiceType === InvoiceType.quotation) return;
+
+    const balanceCents = getBalanceDue({
+      taxRate: invoice.taxRate,
+      taxType: invoice.taxType,
+      invoiceItems: invoice.invoiceItems,
+      discountType: invoice.discountType,
+      discountAmount: Number(invoice.discountAmountCents),
+      discountPercent: invoice.discountPercent,
+      surchargeType: invoice.surchargeType,
+      surchargeAmount: Number(invoice.surchargeAmountCents),
+      surchargePercent: invoice.surchargePercent,
+      shippingFee: Number(invoice.shippingFeeCents),
+      invoicePayments: invoice.invoicePayments
+    });
+    // Tax can leave a fraction of a cent. Rounding per invoice keeps the buckets adding up to the total.
+    const balance = calcUnitPrice({
+      supportsSubunit: true,
+      amountCents: Math.round(balanceCents),
+      subunit: currency.currencySubunit
+    });
+    // An overpaid invoice is money owed to the client. It must not hide another invoice's debt.
+    if (balance <= 0) return;
+
+    const code = currency.currencyCode;
+    result[code] ??= { currencyCode: code, totals: emptyReceivables(), clients: [] };
+    const { totals, clients } = result[code];
+
+    let client = clients.find(c => c.clientId === invoice.clientId);
+    if (!client) {
+      client = {
+        clientId: invoice.clientId,
+        clientName: invoice.invoiceClientSnapshot?.clientName ?? '',
+        ...emptyReceivables()
+      };
+      clients.push(client);
+    }
+
+    const bucket = getAgeBucket(invoice.dueDate, today);
+    [totals, client].forEach(amounts => {
+      amounts[bucket] += balance;
+      amounts.total += balance;
+    });
+  });
+
+  Object.values(result).forEach(group => group.clients.sort(compareByOldestDebt));
 
   return result;
 };

@@ -26,13 +26,12 @@ import { memo, useCallback, useEffect, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReportDateType } from '@invoice-builder/pdf/reportDateType';
 import { ReportRangeType } from '../../shared/enums/reportRangeType';
-import type { InvoicesByCurrency } from '../../shared/types/invoice';
 import { useAppSelector } from '../../state/configureStore';
 import { selectSettings } from '../../state/pageSlice';
 import { RangeSetter } from './Modals/RangeSetter';
 
 interface Props {
-  currencies: InvoicesByCurrency;
+  currencies: Record<string, { currencyCode: string }>;
   onDateChange?: (value: { from: string; to: string }) => void;
   onCurrencyChange?: (value: string) => void;
   onDateTypeChange?: (value: ReportDateType) => void;
@@ -49,6 +48,8 @@ const HeaderComponent: FC<Props> = ({
   const storeSettings = useAppSelector(selectSettings);
 
   const [selectedCurrencyCode, setSelectedCurrencyCode] = useState<string>('');
+  // Keep the chosen currency while it is still listed, otherwise fall back to the first one.
+  const currencyCode = currencies[selectedCurrencyCode] ? selectedCurrencyCode : (Object.keys(currencies)[0] ?? '');
   const [dates, setDates] = useState<{ from: string; to: string }>({
     from: new Date().toISOString(),
     to: new Date().toISOString()
@@ -153,17 +154,8 @@ const HeaderComponent: FC<Props> = ({
   }, [onDateTypeChange, reportDateType]);
 
   useEffect(() => {
-    onCurrencyChange(selectedCurrencyCode);
-  }, [onCurrencyChange, selectedCurrencyCode]);
-
-  useEffect(() => {
-    const entries = Object.keys(currencies);
-    if (entries.length > 0) {
-      setSelectedCurrencyCode(entries[0]);
-    } else {
-      setSelectedCurrencyCode('');
-    }
-  }, [currencies]);
+    onCurrencyChange(currencyCode);
+  }, [onCurrencyChange, currencyCode]);
 
   useEffect(() => {
     const range = getRangeForPreset(internalValue);
@@ -203,7 +195,7 @@ const HeaderComponent: FC<Props> = ({
           <Select
             labelId="currency-label"
             label={t('common.currency')}
-            value={selectedCurrencyCode}
+            value={currencyCode}
             onChange={handleCurrencyChange}
           >
             {Object.entries(currencies).map(([code]) => (

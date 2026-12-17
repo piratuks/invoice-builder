@@ -6,13 +6,16 @@ import type { InvoicePdfInput } from '../types.js';
 
 export { InvoicePdfDocument } from '../components/document.js';
 export type {
+  AgedReceivables,
+  AgedReceivablesByCurrency,
   AttachmentURL,
   InvoicePdfData,
   InvoicePdfInput,
   InvoicesByCurrency,
   InvoicesByCurrencyMeta,
   PdfSettings,
-  PdfTexts
+  PdfTexts,
+  ReceivablesByAge
 } from '../types.js';
 export * from '../invoiceFunctions.js';
 export {
