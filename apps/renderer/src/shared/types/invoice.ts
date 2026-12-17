@@ -15,7 +15,15 @@ import type {
   TableHeaderStyle,
   TableRowStyle
 } from '@invoice-builder/contracts';
-export type { AttachmentURL, PdfTexts, InvoicesByCurrency, InvoicesByCurrencyMeta } from '@invoice-builder/pdf';
+export type {
+  AgedReceivables,
+  AgedReceivablesByCurrency,
+  AttachmentURL,
+  InvoicesByCurrency,
+  InvoicesByCurrencyMeta,
+  PdfTexts,
+  ReceivablesByAge
+} from '@invoice-builder/pdf';
 
 export interface ItemForm {
   quantity: number | undefined;

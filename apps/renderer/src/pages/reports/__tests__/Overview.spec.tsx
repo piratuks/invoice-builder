@@ -50,6 +50,7 @@ describe('reports Overview', () => {
         reportDateType={ReportDateType.issuedAt}
         currencyCode="USD"
         groupedMeta={{ groups: {}, invoices: [] }}
+        agedReceivables={{ asOf: new Date(), groups: {} }}
         dates={{ from: new Date().toISOString(), to: new Date().toISOString() }}
       />,
       { wrapper }
@@ -93,6 +94,7 @@ describe('reports Overview', () => {
         reportDateType={ReportDateType.issuedAt}
         currencyCode="USD"
         groupedMeta={{ groups, invoices: invoices as Invoice[] }}
+        agedReceivables={{ asOf: new Date(), groups: {} }}
         dates={{
           from: new Date(Date.now() - 86400000).toISOString(),
           to: new Date(Date.now() + 86400000).toISOString()
