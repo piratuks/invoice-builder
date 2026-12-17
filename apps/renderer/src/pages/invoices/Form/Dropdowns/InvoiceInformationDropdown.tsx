@@ -40,6 +40,7 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
   const { form, setForm, update } = useForm<InvoiceInfo>({
     issuedAt: information?.issuedAt ?? new Date().toISOString(),
     invoiceNumber: information?.invoiceNumber ?? '',
+    orderNumber: information?.orderNumber ?? '',
     dueDate: information?.dueDate ?? '',
     invoicePrefix: information.id ? (information?.invoicePrefix ?? '') : (storeSettings?.invoicePrefix ?? ''),
     invoiceSuffix: information.id ? (information?.invoiceSuffix ?? '') : (storeSettings?.invoiceSuffix ?? '')
@@ -102,6 +103,7 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
     setForm({
       issuedAt: information?.issuedAt ?? new Date().toISOString(),
       invoiceNumber: information?.invoiceNumber ?? '',
+      orderNumber: information?.orderNumber ?? '',
       dueDate: information?.dueDate,
       invoicePrefix: information.id ? (information?.invoicePrefix ?? '') : (storeSettings?.invoicePrefix ?? ''),
       invoiceSuffix: information.id ? (information?.invoiceSuffix ?? '') : (storeSettings?.invoiceSuffix ?? '')
@@ -130,7 +132,7 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
           paper: {
             sx: {
               maxWidth: isDesktop ? '40%' : '100%',
-              height: isDesktop ? '40%' : '80%',
+              height: isDesktop ? '50%' : '80%',
               mx: 'auto',
               borderTopLeftRadius: 16,
               borderTopRightRadius: 16,
@@ -225,6 +227,17 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
               />
             </Grid>
           )}
+          <Grid size={{ xs: 12 }}>
+            <TextField
+              label={t('common.orderNumber')}
+              fullWidth
+              value={form.orderNumber ?? ''}
+              helperText={storeSettings?.ublON || storeSettings?.xrechnungON ? t('common.orderNumberHelper') : ''}
+              onChange={e => {
+                update('orderNumber', e.target.value);
+              }}
+            />
+          </Grid>
         </Grid>
       </SwipeableDrawer>
     </>

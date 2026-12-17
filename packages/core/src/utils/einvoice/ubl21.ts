@@ -115,6 +115,8 @@ const getXMLHeader = (invoice: InvoiceRow, einvoice: EInvoice.ubl21 | EInvoice.x
 
   const issueDate = formatDate(invoice.issuedAt ?? new Date(), DateFormat.yyyyMMddDash);
   const dueDate = invoice.dueDate ? formatDate(invoice.dueDate, DateFormat.yyyyMMddDash) : undefined;
+  const buyerReference = invoice.invoiceClientSnapshot?.clientBuyerReference?.trim();
+  const orderNumber = invoice.orderNumber?.trim();
   const customizationID =
     einvoice === EInvoice.xrechnung
       ? 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0'
@@ -129,7 +131,14 @@ const getXMLHeader = (invoice: InvoiceRow, einvoice: EInvoice.ubl21 | EInvoice.x
     <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
     ${noteText ? `<cbc:Note>${xmlEscape(noteText)}</cbc:Note>` : ''}
     <cbc:DocumentCurrencyCode>${xmlEscape(invoice.invoiceCurrencySnapshot!.currencyCode)}</cbc:DocumentCurrencyCode>
-    <cbc:BuyerReference>${invoice.invoiceClientSnapshot!.clientBuyerReference}</cbc:BuyerReference>
+    ${buyerReference ? `<cbc:BuyerReference>${xmlEscape(buyerReference)}</cbc:BuyerReference>` : ''}
+    ${
+      orderNumber
+        ? `<cac:OrderReference>
+      <cbc:ID>${xmlEscape(orderNumber)}</cbc:ID>
+    </cac:OrderReference>`
+        : ''
+    }
   `;
 };
 
@@ -393,7 +402,8 @@ const validateUBLPeppol = (invoice: InvoiceRow) => {
     !invoice.invoiceClientSnapshot.clientPeppolEndpointSchemeId
   )
     throw new Error('error.peppolClientSchema');
-  if (!invoice.invoiceClientSnapshot.clientBuyerReference) throw new Error('error.peppolClientReference');
+  if (!invoice.invoiceClientSnapshot.clientBuyerReference?.trim() && !invoice.orderNumber?.trim())
+    throw new Error('error.peppolClientReference');
   if (!invoice.invoiceClientSnapshot.clientCountryCode) throw new Error('error.peppolClientCC');
   if (!invoice.invoiceBusinessSnapshot.businessCountryCode) throw new Error('error.peppolBusinessCC');
   if (!invoice.dueDate) throw new Error('error.peppolDueDate');
@@ -414,7 +424,7 @@ const validateXRechung = (invoice: InvoiceRow) => {
     !invoice.invoiceClientSnapshot.clientPeppolEndpointSchemeId
   )
     throw new Error('error.xrechnungClientSchema');
-  if (!invoice.invoiceClientSnapshot.clientBuyerReference) throw new Error('error.xrechnungClientReference');
+  if (!invoice.invoiceClientSnapshot.clientBuyerReference?.trim()) throw new Error('error.xrechnungClientReference');
   if (!invoice.invoiceClientSnapshot.clientCountryCode) throw new Error('error.xrechnungClientCC');
   if (!invoice.invoiceBusinessSnapshot.businessCountryCode) throw new Error('error.xrechnungBusinessCC');
   if (!invoice.dueDate) throw new Error('error.xrechnungDueDate');

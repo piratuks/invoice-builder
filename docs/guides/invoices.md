@@ -92,6 +92,7 @@ Enter the invoice details, including:
 - Invoice number
 - Issued date
 - Due date
+- Order number (optional client purchase order reference; also exported as EN 16931 **BT-13** in UBL/XRechnung XML and shown on the PDF when populated)
 
 :::info
 

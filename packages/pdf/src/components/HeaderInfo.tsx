@@ -98,6 +98,7 @@ const HeaderInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, logoUrl, p
               labels={{
                 invoiceNoLabel: pdfTexts.invoiceNo,
                 quoteNoLabel: pdfTexts.quoteNo,
+                orderNumberLabel: pdfTexts.orderNumber,
                 dueDateLabel: pdfTexts.dueDate,
                 dateLabel: pdfTexts.date,
                 pdfINVOICELabel: pdfTexts.pdfINVOICE,

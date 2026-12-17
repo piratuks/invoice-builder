@@ -93,6 +93,7 @@ Enter the quote details, including:
 - Quote number
 - Issued date
 - Due date
+- Order number (optional client purchase order reference; shown on the PDF when populated and preserved when converting a quote to an invoice)
 
 :::info
 

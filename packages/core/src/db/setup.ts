@@ -366,6 +366,7 @@ export const initSchema = async (db: DatabaseAdapter): Promise<void> => {
       "paidAt" ${getColumnType('DATETIME', db.type)},
       "closedAt" ${getColumnType('DATETIME', db.type)},
       "invoiceNumber" TEXT NOT NULL,
+      "orderNumber" TEXT,
       "isArchived" INTEGER NOT NULL DEFAULT 0 CHECK ("isArchived" IN (0,1)),
       "status" TEXT NOT NULL DEFAULT 'unpaid' CHECK ("status" IN ('unpaid','open','closed','partially','paid')),
       "customerNotes" TEXT,

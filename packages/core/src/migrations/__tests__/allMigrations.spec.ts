@@ -22,6 +22,7 @@ describe('fresh schema setup', () => {
       expect.arrayContaining([
         'invoicePrefix',
         'invoiceSuffix',
+        'orderNumber',
         'signatureData',
         'discountAmountCents',
         'bankId',

@@ -49,6 +49,7 @@ describe('initSchema invoice item quantity', () => {
         { name: 'invoicePrefix' },
         { name: 'invoiceSuffix' },
         { name: 'invoiceFullNumber' },
+        { name: 'orderNumber' },
         { name: 'language' },
         { name: 'signatureData' },
         { name: 'signatureName' },
@@ -77,6 +78,10 @@ describe('initSchema invoice item quantity', () => {
     const invoiceColumnsMetadata = await getTableColumns(db, 'invoices');
     expect(invoiceColumnsMetadata.find(column => column.name === 'discountAmountCents')?.type).toBe('TEXT');
     expect(invoiceColumnsMetadata.find(column => column.name === 'shippingFeeCents')?.type).toBe('TEXT');
+    const orderNumberColumn = await db.get<{ type: string; notnull: number; dflt_value: string | null }>(
+      `SELECT type, "notnull", dflt_value FROM pragma_table_info('invoices') WHERE name = 'orderNumber'`
+    );
+    expect(orderNumberColumn).toEqual({ type: 'TEXT', notnull: 0, dflt_value: null });
     const paymentAmountColumn = (await getTableColumns(db, 'invoice_payments')).find(
       column => column.name === 'amountCents'
     );

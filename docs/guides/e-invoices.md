@@ -13,6 +13,8 @@ The application supports:
 
 To generate valid UBL/Peppol XML or XRechnung (UBL 2.1) XML, additional fields are available on [Businesses](./businesses.md) and [Clients](./clients.md). These fields must be properly filled to produce compliant invoices.
 
+You can also set an optional **Order number** on each invoice (see [Invoices](./invoices.md)). When provided, it is exported as the client purchase order reference (`<cac:OrderReference><cbc:ID>...</cbc:ID></cac:OrderReference>`, EN 16931 **BT-13**) in both UBL/Peppol XML and XRechnung XML. Under PEPPOL BIS Billing 3.0, either the client's Buyer Reference (**BT-10**) or the invoice's Order Number (**BT-13**) satisfies the reference requirement; XRechnung continues to require the client's Leitweg-ID (**BT-10**).
+
 ![E-Invoice](images/e-invoice-business-fields.jpg)
 ![E-Invoice](images/e-invoice-client-fields.jpg)
 

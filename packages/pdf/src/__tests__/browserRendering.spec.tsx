@@ -33,6 +33,7 @@ describe('browser PDF entry point', () => {
         billTo: 'Bill to',
         invoiceNo: 'Invoice no.',
         quoteNo: 'Quote no.',
+        orderNumber: 'Order no.',
         date: 'Date',
         dueDate: 'Due date',
         customerNote: 'Customer note',
