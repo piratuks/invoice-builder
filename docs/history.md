@@ -15,6 +15,7 @@ New features & improvements
 Bug fixes
 
 - Fixed reopening partly paid invoices or turning off the paid status to change them to paid instead of partially paid, including invoices with surcharges.
+- Fixed item descriptions missing from UBL/PEPPOL and XRechnung XML exports. Saved item descriptions are now emitted as XML-escaped `cbc:Description` elements in each invoice line.
 
 ## 2026-12-10, version 3.3.1
 

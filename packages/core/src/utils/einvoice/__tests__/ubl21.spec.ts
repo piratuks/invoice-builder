@@ -71,6 +71,45 @@ const amounts = (xml: string, tag: string): string[] =>
   Array.from(xml.matchAll(new RegExp(`<cbc:${tag} currencyID="EUR">([^<]+)<`, 'g')), m => m[1]);
 
 describe('generateUBLInvoiceXML', () => {
+  it('includes escaped item descriptions and omits blank descriptions', () => {
+    const xml = generateUBLInvoiceXML(
+      baseInvoice({
+        invoiceItems: [
+          {
+            itemId: 1,
+            quantity: '1',
+            taxRate: 19,
+            taxType: InvoiceItemTaxType.exclusive,
+            invoiceItemSnapshot: {
+              parentInvoiceItemId: 1,
+              itemName: 'Widget',
+              itemDescription: 'Design & development',
+              unitPriceCents: '1000',
+              unitName: 'each'
+            }
+          },
+          {
+            itemId: 2,
+            quantity: '1',
+            taxRate: 7,
+            taxType: InvoiceItemTaxType.exclusive,
+            invoiceItemSnapshot: {
+              parentInvoiceItemId: 2,
+              itemName: 'Gadget',
+              itemDescription: '   ',
+              unitPriceCents: '2000',
+              unitName: 'each'
+            }
+          }
+        ]
+      }),
+      EInvoice.ubl21
+    );
+
+    expect(xml).toContain('<cbc:Description>Design &amp; development</cbc:Description>');
+    expect(xml.match(/<cbc:Description>/g)).toHaveLength(1);
+  });
+
   it('generates valid UBL 2.1 PEPPOL XML with multiple VAT groups, discount, surcharge and shipping', () => {
     const xml = generateUBLInvoiceXML(baseInvoice(), EInvoice.ubl21);
     expect(xml).toContain('<cbc:UBLVersionID>2.1</cbc:UBLVersionID>');

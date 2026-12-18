@@ -374,6 +374,11 @@ const getXMLLines = (invoice: InvoiceRow, calc: CalculatedInvoice) => {
           <cbc:LineExtensionAmount currencyID="${xmlEscape(c.currencyCode)}">${decimals2(l.lineAmount)}</cbc:LineExtensionAmount>
           <cac:Item>
             <cbc:Name>${xmlEscape(invoice.invoiceItems[idx].invoiceItemSnapshot!.itemName)}</cbc:Name>
+            ${
+              invoice.invoiceItems[idx].invoiceItemSnapshot!.itemDescription?.trim()
+                ? `<cbc:Description>${xmlEscape(invoice.invoiceItems[idx].invoiceItemSnapshot!.itemDescription!.trim())}</cbc:Description>`
+                : ''
+            }
             <cac:ClassifiedTaxCategory>
               <cbc:ID>${l.taxCategoryId}</cbc:ID>
               <cbc:Percent>${decimals2(l.taxRate)}</cbc:Percent>
