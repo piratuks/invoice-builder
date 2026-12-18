@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import { Provider } from 'react-redux';
 import i18n from '../../../../i18n';
-import { InvoiceStatus, InvoiceType } from '@invoice-builder/contracts';
+import { DiscountType, InvoiceStatus, InvoiceType } from '@invoice-builder/contracts';
 
 import type { SignatureForm } from '../../../../shared/types/invoice';
 import { store } from '../../../../state/configureStore';
@@ -105,6 +105,63 @@ describe('invoice form selectors', () => {
 
     expect(onStatus).toHaveBeenCalledWith(InvoiceStatus.unpaid);
     expect(onArchived).toHaveBeenCalledWith(true);
+  });
+
+  describe('status after switching off paid or closed', () => {
+    // One item of 100.00 (10000 cents), no tax, discount or shipping.
+    const pricedInvoice = (paidCents: number[], extra: Partial<InvoiceFromData> = {}) =>
+      ({
+        ...invoice,
+        invoiceItems: [{ quantity: 1, taxRate: 0, invoiceItemSnapshot: { unitPriceCents: '10000' } }],
+        invoicePayments: paidCents.map((amountCents, index) => ({ id: index + 1, amountCents })),
+        ...extra
+      }) as unknown as InvoiceFromData;
+
+    const switchOff = async (form: InvoiceFromData, switchName: RegExp) => {
+      const user = userEvent.setup();
+      const onStatus = vi.fn();
+      render(<StatusSelector invoiceForm={form} onStatusChanged={onStatus} onArchivedChanged={vi.fn()} />, {
+        wrapper
+      });
+      await user.click(screen.getByRole('switch', { name: switchName }));
+      expect(onStatus).toHaveBeenCalledTimes(1);
+      return onStatus.mock.calls[0][0] as InvoiceStatus;
+    };
+
+    it.each([
+      { paid: [], expected: InvoiceStatus.unpaid, why: 'nothing paid, 100.00 due' },
+      { paid: [3000], expected: InvoiceStatus.partiallyPaid, why: '30.00 paid, 70.00 due' },
+      { paid: [5000], expected: InvoiceStatus.partiallyPaid, why: '50.00 paid, 50.00 due' },
+      { paid: [6000], expected: InvoiceStatus.partiallyPaid, why: '60.00 paid, 40.00 due' },
+      { paid: [4000, 5000], expected: InvoiceStatus.partiallyPaid, why: '90.00 paid in two parts, 10.00 due' },
+      { paid: [9999], expected: InvoiceStatus.partiallyPaid, why: '99.99 paid, 0.01 due' },
+      { paid: [10000], expected: InvoiceStatus.paid, why: '100.00 paid, nothing due' },
+      { paid: [12000], expected: InvoiceStatus.paid, why: '120.00 paid, overpaid' }
+    ])('returns $expected when $why', async ({ paid, expected }) => {
+      const form = pricedInvoice(paid, { status: InvoiceStatus.paid });
+      expect(await switchOff(form, /mark as paid/i)).toBe(expected);
+    });
+
+    it('uses the same rule when a closed invoice is reopened', async () => {
+      const form = pricedInvoice([6000], { status: InvoiceStatus.closed });
+      expect(await switchOff(form, /mark as closed/i)).toBe(InvoiceStatus.partiallyPaid);
+    });
+
+    it('counts a surcharge as part of what is due', async () => {
+      // 100.00 item + 20.00 fixed surcharge = 120.00; 100.00 paid leaves 20.00 due.
+      const form = pricedInvoice([10000], {
+        status: InvoiceStatus.paid,
+        surchargeType: DiscountType.fixed,
+        surchargeAmountCents: '2000',
+        surchargePercent: 0
+      });
+      expect(await switchOff(form, /mark as paid/i)).toBe(InvoiceStatus.partiallyPaid);
+    });
+
+    it('returns open for a quotation whatever was paid', async () => {
+      const form = pricedInvoice([6000], { status: InvoiceStatus.closed, invoiceType: InvoiceType.quotation });
+      expect(await switchOff(form, /mark as closed/i)).toBe(InvoiceStatus.open);
+    });
   });
 
   it('opens signature editing and clears an existing signature', async () => {

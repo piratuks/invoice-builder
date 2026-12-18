@@ -26,6 +26,9 @@ const StatusSelectorComponent: FC<Props> = ({ invoiceForm, onArchivedChanged, on
         discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),
         discountPercent: invoiceForm?.discountPercent,
         shippingFee: Number(invoiceForm?.shippingFeeCents ?? 0),
+        surchargeType: invoiceForm?.surchargeType,
+        surchargeAmount: Number(invoiceForm?.surchargeAmountCents ?? 0),
+        surchargePercent: invoiceForm?.surchargePercent,
         invoicePayments: invoiceForm?.invoicePayments ?? []
       }),
     [invoiceForm]
@@ -36,11 +39,11 @@ const StatusSelectorComponent: FC<Props> = ({ invoiceForm, onArchivedChanged, on
       return InvoiceStatus.open;
     }
 
+    // balanceDue already has the payments taken off, so compare it with zero.
     if (totalAmountPaid <= 0) return InvoiceStatus.unpaid;
-    if (totalAmountPaid > 0 && balanceDue - totalAmountPaid > 0) return InvoiceStatus.partiallyPaid;
-    if (totalAmountPaid > 0 && balanceDue - totalAmountPaid <= 0) return InvoiceStatus.paid;
+    if (balanceDue > 0) return InvoiceStatus.partiallyPaid;
 
-    return InvoiceStatus.unpaid;
+    return InvoiceStatus.paid;
   };
 
   return (
