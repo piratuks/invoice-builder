@@ -71,6 +71,8 @@
     },
     "noItem": "Vyberte firmu pro zobrazení podrobností.",
     "role": "Role",
+    "sharedInvoiceNumbering": "Jedna číselná řada faktur pro všechny klienty",
+    "sharedInvoiceNumberingHelper": "Zapnuto: faktury této firmy sdílejí jednu číselnou řadu pro všechny klienty a nabídky jinou. Vypnuto: každý klient má vlastní řady. Stávající čísla se nemění.",
     "title": "Firma",
     "website": "Webová stránka"
   },

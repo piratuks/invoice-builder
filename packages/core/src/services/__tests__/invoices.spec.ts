@@ -15,6 +15,7 @@ import {
   EInvoice,
   FilterType,
   FontFamily,
+  InvoiceNumberingScope,
   InvoiceStatus,
   InvoiceType,
   Language,
@@ -522,6 +523,227 @@ describe('invoice sequence handling', () => {
 
     expect(result.success).toBe(true);
     expect((result.data as InvoiceRow).invoiceNumber).toBe('QUOTE-A');
+  });
+});
+
+describe('invoice numbering scope', () => {
+  let db: DatabaseAdapter;
+  let currencyId: number;
+
+  beforeEach(async () => {
+    db = await createTestDatabase();
+    currencyId = await getCurrencyId(db, 'USD');
+  });
+
+  afterEach(async () => {
+    await db.close();
+  });
+
+  const setScope = (businessId: number, scope: InvoiceNumberingScope) =>
+    db.run(`UPDATE businesses SET "invoiceNumberingScope" = ? WHERE "id" = ?;`, [scope, businessId]);
+
+  const suggest = async (businessId: number, clientId: number, invoiceType = InvoiceType.invoice) =>
+    (await getNextSequence(db, { businessId, clientId, invoiceType })).data?.formattedSequence;
+
+  // Creates a document the way the form does: take the suggested number, or type `typed` when there is none.
+  const issue = async (businessId: number, clientId: number, invoiceType = InvoiceType.invoice, typed = '1') => {
+    const invoiceNumber = (await suggest(businessId, clientId, invoiceType)) ?? typed;
+    const result = await addInvoice(
+      db,
+      createInvoicePayload(businessId, clientId, currencyId, invoiceNumber, invoiceType)
+    );
+    expect(result.success).toBe(true);
+    return result.data as InvoiceRow;
+  };
+
+  const issueNumbers = async (businessId: number, clientIds: number[], invoiceType = InvoiceType.invoice) => {
+    const numbers: string[] = [];
+    for (const clientId of clientIds) numbers.push((await issue(businessId, clientId, invoiceType)).invoiceNumber);
+    return numbers;
+  };
+
+  // A conversion returns the quote; the new invoice points back to it.
+  const convertedNumber = async (quoteId: number) =>
+    (
+      await db.get<{ invoiceNumber: string }>(
+        `SELECT "invoiceNumber" FROM invoices WHERE "convertedFromQuotationId" = ? AND "invoiceType" = 'invoice'`,
+        [quoteId]
+      )
+    )?.invoiceNumber;
+
+  const setup = async (scope?: InvoiceNumberingScope) => {
+    const businessId = await insertBusiness(db, 'Scope Business', 'SB');
+    if (scope) await setScope(businessId, scope);
+    const clientA = await insertClient(db, 'Client A', 'CA');
+    const clientB = await insertClient(db, 'Client B', 'CB');
+    return { businessId, clientA, clientB };
+  };
+
+  it('defaults to one sequence per client: clients A, B, A get 1, 1, 2', async () => {
+    const { businessId, clientA, clientB } = await setup();
+
+    expect(await db.get(`SELECT "invoiceNumberingScope" FROM businesses WHERE "id" = ?`, [businessId])).toEqual({
+      invoiceNumberingScope: 'client'
+    });
+    expect(await issueNumbers(businessId, [clientA, clientB, clientA])).toEqual(['1', '1', '2']);
+  });
+
+  it('shares one sequence across the clients of a business: clients A, B, A get 1, 2, 3', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+
+    expect(await suggest(businessId, clientA)).toBeUndefined();
+    expect(await issueNumbers(businessId, [clientA, clientB, clientA])).toEqual(['1', '2', '3']);
+    expect(await suggest(businessId, clientB)).toBe('4');
+  });
+
+  it('keeps quotes on their own sequence', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+
+    expect(await issueNumbers(businessId, [clientA, clientB], InvoiceType.invoice)).toEqual(['1', '2']);
+    expect(await issueNumbers(businessId, [clientB, clientA, clientB], InvoiceType.quotation)).toEqual(['1', '2', '3']);
+    expect(await suggest(businessId, clientA, InvoiceType.invoice)).toBe('3');
+  });
+
+  it('keeps businesses independent of each other', async () => {
+    const first = await setup(InvoiceNumberingScope.business);
+    const secondBusinessId = await insertBusiness(db, 'Other Business', 'OB');
+    await setScope(secondBusinessId, InvoiceNumberingScope.business);
+
+    expect(await issueNumbers(first.businessId, [first.clientA, first.clientB])).toEqual(['1', '2']);
+    expect(await suggest(secondBusinessId, first.clientA)).toBeUndefined();
+    expect(await issueNumbers(secondBusinessId, [first.clientB, first.clientA])).toEqual(['1', '2']);
+    expect(await suggest(first.businessId, first.clientA)).toBe('3');
+  });
+
+  it('continues after the highest number of the business when switching from per-client numbering', async () => {
+    const { businessId, clientA, clientB } = await setup();
+    expect(await issueNumbers(businessId, [clientA, clientB, clientA])).toEqual(['1', '1', '2']);
+
+    await setScope(businessId, InvoiceNumberingScope.business);
+
+    // Highest number used by the business is 2, so the shared sequence goes on at 3, never reusing 1 or 2.
+    expect(await issueNumbers(businessId, [clientB, clientA])).toEqual(['3', '4']);
+  });
+
+  it("continues after each client's own last number when switching back to per-client numbering", async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    expect(await issueNumbers(businessId, [clientA, clientB, clientA])).toEqual(['1', '2', '3']);
+
+    await setScope(businessId, InvoiceNumberingScope.client);
+
+    // A last used 3 and B last used 2; per-client numbering never repeats a number within a client.
+    expect(await issueNumbers(businessId, [clientA, clientB])).toEqual(['4', '3']);
+  });
+
+  it('gives a duplicate the next number of the business', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    const [invoiceOfA] = [await issue(businessId, clientA), await issue(businessId, clientB)];
+
+    const result = await duplicateInvoice(db, invoiceOfA.id as number, InvoiceType.invoice);
+
+    expect(result.success).toBe(true);
+    expect((result.data as InvoiceRow).invoiceNumber).toBe('3');
+    expect(await suggest(businessId, clientB)).toBe('4');
+
+    await deleteInvoice(db, (result.data as InvoiceRow).id as number);
+    expect(await suggest(businessId, clientB)).toBe('4');
+  });
+
+  it("does not reuse another client's invoice number when converting a quote", async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    await issue(businessId, clientA);
+    const quoteOfB = await issue(businessId, clientB, InvoiceType.quotation);
+    expect(quoteOfB.invoiceNumber).toBe('1');
+
+    const result = await duplicateInvoice(db, quoteOfB.id as number, InvoiceType.invoice);
+
+    expect(result.success).toBe(true);
+    expect(await convertedNumber(quoteOfB.id as number)).toBe('2');
+    expect(await suggest(businessId, clientA)).toBe('3');
+  });
+
+  it('keeps the quote number on conversion when no invoice of the business holds it', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    await issueNumbers(businessId, [clientB, clientB, clientB], InvoiceType.quotation);
+    await issue(businessId, clientA);
+    const quoteOfB = await db.get<{ id: number }>(
+      `SELECT "id" FROM invoices WHERE "invoiceType" = 'quotation' AND "invoiceNumber" = '3'`
+    );
+
+    const result = await duplicateInvoice(db, quoteOfB!.id, InvoiceType.invoice);
+
+    expect(result.success).toBe(true);
+    expect(await convertedNumber(quoteOfB!.id)).toBe('3');
+    expect(await suggest(businessId, clientA)).toBe('4');
+  });
+
+  it('moves the shared sequence forward when an invoice number is raised by hand', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    const invoiceOfA = await issue(businessId, clientA);
+
+    const result = await updateInvoice(db, { ...(invoiceOfA as unknown as Invoice), invoiceNumber: '7' });
+
+    expect(result.success).toBe(true);
+    expect(await suggest(businessId, clientB)).toBe('8');
+
+    // The raised number stays used even after that invoice is deleted.
+    await deleteInvoice(db, invoiceOfA.id as number);
+    expect(await suggest(businessId, clientB)).toBe('8');
+  });
+
+  it('does not move the shared sequence back when a lower quote number is converted', async () => {
+    const { businessId, clientA } = await setup(InvoiceNumberingScope.business);
+    const invoices = [
+      await issue(businessId, clientA),
+      await issue(businessId, clientA),
+      await issue(businessId, clientA)
+    ];
+    await deleteInvoice(db, invoices[2].id as number);
+    await deleteInvoice(db, invoices[1].id as number);
+    const quote = await issue(businessId, clientA, InvoiceType.quotation, '2');
+
+    await duplicateInvoice(db, quote.id as number, InvoiceType.invoice);
+
+    expect(await convertedNumber(quote.id as number)).toBe('2');
+    expect(await suggest(businessId, clientA)).toBe('4');
+  });
+
+  it('does not hand out a deleted number again', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    await issue(businessId, clientA);
+    const invoiceOfB = await issue(businessId, clientB);
+    expect(invoiceOfB.invoiceNumber).toBe('2');
+
+    await deleteInvoice(db, invoiceOfB.id as number);
+
+    expect(await suggest(businessId, clientA)).toBe('3');
+  });
+
+  it('keeps a non-numeric quote number when converting it', async () => {
+    const { businessId, clientA } = await setup(InvoiceNumberingScope.business);
+    const quote = await issue(businessId, clientA, InvoiceType.quotation, 'QUOTE-B');
+
+    const result = await duplicateInvoice(db, quote.id as number, InvoiceType.invoice);
+
+    expect(result.success).toBe(true);
+    expect(await convertedNumber(quote.id as number)).toBe('QUOTE-B');
+  });
+
+  it('fails a duplicate or conversion when the shared sequence cannot be saved', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    const invoiceOfA = await issue(businessId, clientA);
+    const quoteOfB = await issue(businessId, clientB, InvoiceType.quotation);
+    const failingDb = failRunContaining(db, 'invoice_sequences');
+
+    expect((await duplicateInvoice(failingDb, invoiceOfA.id as number, InvoiceType.invoice)).success).toBe(false);
+    expect((await duplicateInvoice(failingDb, quoteOfB.id as number, InvoiceType.invoice)).success).toBe(false);
+  });
+
+  it('keeps leading zeros across clients', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    await issue(businessId, clientA, InvoiceType.invoice, '0009');
+
+    expect(await suggest(businessId, clientB)).toBe('0010');
   });
 });
 

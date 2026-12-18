@@ -1,12 +1,12 @@
 import type { BusinessFromData } from '../../shared/types/formData';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { Box, FormControlLabel, Grid, Switch, TextField, Tooltip } from '@mui/material';
+import { Box, FormControlLabel, FormHelperText, Grid, Switch, TextField, Tooltip } from '@mui/material';
 import { useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UploadImage } from '../../shared/components/inputs/uploadImage/UploadImage';
 import { useForm } from '../../shared/hooks/form/useForm';
 import { useFormDirtyCheck } from '../../shared/hooks/form/useFormDirtyCheck';
-import type { Business } from '@invoice-builder/contracts';
+import { InvoiceNumberingScope, type Business } from '@invoice-builder/contracts';
 
 import { toDataUrl, toUint8Array } from '../../shared/utils/dataUrlFunctions';
 import { validators } from '../../shared/utils/validatorFunctions';
@@ -43,6 +43,7 @@ export const Form: FC<Props> = ({ handleChange = () => {}, business }) => {
     peppolEndpointId: business?.peppolEndpointId ?? '',
     countryCode: business?.countryCode ?? '',
     code: business?.code ?? '',
+    invoiceNumberingScope: business?.invoiceNumberingScope ?? InvoiceNumberingScope.client,
     isArchived: business?.isArchived ?? false
   });
 
@@ -116,6 +117,7 @@ export const Form: FC<Props> = ({ handleChange = () => {}, business }) => {
       peppolEndpointId: business?.peppolEndpointId ?? '',
       countryCode: business?.countryCode ?? '',
       code: business?.code ?? '',
+      invoiceNumberingScope: business?.invoiceNumberingScope ?? InvoiceNumberingScope.client,
       isArchived: business?.isArchived ?? false
     };
     initialFormRef.current = initial;
@@ -351,6 +353,23 @@ export const Form: FC<Props> = ({ handleChange = () => {}, business }) => {
           />
         </Grid>
       )}
+      <Grid size={{ xs: 12, md: 12 }}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={form.invoiceNumberingScope === InvoiceNumberingScope.business}
+              onChange={e =>
+                update(
+                  'invoiceNumberingScope',
+                  e.target.checked ? InvoiceNumberingScope.business : InvoiceNumberingScope.client
+                )
+              }
+            />
+          }
+          label={t('businesses.sharedInvoiceNumbering')}
+        />
+        <FormHelperText>{t('businesses.sharedInvoiceNumberingHelper')}</FormHelperText>
+      </Grid>
       <Grid size={{ xs: 12, md: 12 }}>
         <FormControlLabel
           control={<Switch checked={form.isArchived} onChange={e => update('isArchived', e.target.checked)} />}

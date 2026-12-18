@@ -7,6 +7,7 @@ export * from './enums/discountType';
 export * from './enums/einvoice';
 export * from './enums/filterType';
 export * from './enums/fontFamily';
+export * from './enums/invoiceNumberingScope';
 export * from './enums/invoiceStatus';
 export * from './enums/invoiceTaxOptionType';
 export * from './enums/invoiceType';

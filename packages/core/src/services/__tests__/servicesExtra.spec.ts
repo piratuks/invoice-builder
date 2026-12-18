@@ -13,7 +13,7 @@ import type {
   StyleProfileUpdate,
   UnitUpdate
 } from '@invoice-builder/contracts';
-import { AmountFormat, DatabaseType, DateFormat, Language } from '@invoice-builder/contracts';
+import { AmountFormat, DatabaseType, DateFormat, InvoiceNumberingScope, Language } from '@invoice-builder/contracts';
 
 import type { DatabaseAdapter } from '../../types/DatabaseAdapter';
 
@@ -407,6 +407,22 @@ describe('importExport service', () => {
     const reExported = await exportAllData(db);
     expect(reExported.data?.businesses.some(b => b?.name === 'RoundTrip Biz')).toBe(true);
     expect(reExported.data?.presets.some(p => p?.name === 'RoundTrip Preset')).toBe(true);
+  });
+
+  it('keeps the invoice numbering scope of a business through export and import', async () => {
+    await addBusiness(
+      db,
+      makeBusiness({ name: 'Shared Biz', shortName: 'SB', invoiceNumberingScope: InvoiceNumberingScope.business })
+    );
+    await addBusiness(db, makeBusiness({ name: 'Per Client Biz', shortName: 'PB' }));
+    const exported = await exportAllData(db);
+
+    expect((await importAllData(db, exported.data as unknown as Record<string, unknown>)).success).toBe(true);
+
+    expect(await db.all('SELECT "name", "invoiceNumberingScope" FROM businesses ORDER BY "name"')).toEqual([
+      { name: 'Per Client Biz', invoiceNumberingScope: 'client' },
+      { name: 'Shared Biz', invoiceNumberingScope: 'business' }
+    ]);
   });
 
   it('accepts an empty object and restores SQLite foreign keys', async () => {
