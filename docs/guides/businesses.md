@@ -30,6 +30,14 @@ Maximum file size: 2 MB
 
 ![Businesses creation](images/business-creation.jpg)
 
+### Invoice numbering
+
+By default each client of a business has its own number sequence, so two clients can both receive invoice `1`. Turn on **One invoice number sequence for all clients** to number every invoice of the business in one sequence instead, so every invoice number is unique within the business. Quotes keep a sequence of their own in both modes, and each business has its own sequences.
+
+- Turning it on continues after the highest number the business has used, so no number is handed out twice.
+- Turning it off again continues each client's sequence after that client's last number.
+- Existing invoices keep their numbers. The setting only changes the number suggested for new invoices, duplicates and converted quotes.
+
 ## Editing / deleting a Business
 
 Each business item also shows the number of invoices and quotes created with it (quotes count is hidden if the layout is disabled in settings).

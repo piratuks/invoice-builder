@@ -71,6 +71,8 @@
     },
     "noItem": "Selecione uma empresa para ver os detalhes.",
     "role": "Função",
+    "sharedInvoiceNumbering": "Uma sequência de números de fatura para todos os clientes",
+    "sharedInvoiceNumberingHelper": "Ativado: as faturas desta empresa partilham uma única sequência para todos os clientes, e os orçamentos outra. Desativado: cada cliente tem as suas próprias sequências. Os números existentes não mudam.",
     "title": "Empresa",
     "website": "Site"
   },

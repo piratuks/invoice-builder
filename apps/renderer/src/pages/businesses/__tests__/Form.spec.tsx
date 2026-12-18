@@ -6,7 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { Provider } from 'react-redux';
 import i18n from '../../../i18n';
 import type { Business } from '@invoice-builder/contracts';
-import { AmountFormat, DateFormat, Language } from '@invoice-builder/contracts';
+import { AmountFormat, DateFormat, InvoiceNumberingScope, Language } from '@invoice-builder/contracts';
 
 import { store } from '../../../state/configureStore';
 import { setSettings } from '../../../state/pageSlice';
@@ -132,13 +132,59 @@ describe('businesses Form', () => {
   it('toggles the archived switch', async () => {
     const user = userEvent.setup();
     const handleChange = vi.fn();
-    const { container } = render(<Form handleChange={handleChange} />, { wrapper });
+    render(<Form handleChange={handleChange} />, { wrapper });
 
-    const archivedSwitch = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    const archivedSwitch = screen.getByRole('switch', { name: i18n.t('common.archived') });
     expect(archivedSwitch).not.toBeChecked();
 
     await user.click(archivedSwitch);
 
     expect(archivedSwitch).toBeChecked();
+  });
+
+  it('switches a business between per-client and business-wide invoice numbering', async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+    render(<Form handleChange={handleChange} />, { wrapper });
+
+    const numberingSwitch = screen.getByRole('switch', { name: i18n.t('businesses.sharedInvoiceNumbering') });
+    expect(numberingSwitch).not.toBeChecked();
+    expect(handleChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        business: expect.objectContaining({ invoiceNumberingScope: InvoiceNumberingScope.client })
+      })
+    );
+
+    await user.click(numberingSwitch);
+
+    expect(numberingSwitch).toBeChecked();
+    await waitFor(() =>
+      expect(handleChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          business: expect.objectContaining({ invoiceNumberingScope: InvoiceNumberingScope.business })
+        })
+      )
+    );
+  });
+
+  it('shows the saved business-wide numbering choice', () => {
+    render(
+      <Form
+        business={
+          {
+            id: 2,
+            name: 'Shared Numbering',
+            shortName: 'SN',
+            isArchived: false,
+            invoiceCount: 0,
+            quotesCount: 0,
+            invoiceNumberingScope: InvoiceNumberingScope.business
+          } as Business
+        }
+      />,
+      { wrapper }
+    );
+
+    expect(screen.getByRole('switch', { name: i18n.t('businesses.sharedInvoiceNumbering') })).toBeChecked();
   });
 });

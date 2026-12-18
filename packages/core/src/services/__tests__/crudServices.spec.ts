@@ -6,6 +6,7 @@ import type {
   CurrencyUpdate,
   UnitUpdate
 } from '@invoice-builder/contracts';
+import { InvoiceNumberingScope } from '@invoice-builder/contracts';
 import type { DatabaseAdapter } from '../../types/DatabaseAdapter';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -119,6 +120,32 @@ describe('generic CRUD entity services', () => {
 
       const deleteResult = await deleteBusiness(db, id);
       expect(deleteResult.success).toBe(true);
+    });
+
+    it('stores the invoice numbering scope and keeps it when an update leaves it out', async () => {
+      const added = await addBusiness(db, makeBusiness({ name: 'Biz Scope', shortName: 'BS' }));
+      const id = added.data!.id as unknown as number;
+      expect(added.data?.invoiceNumberingScope).toBe(InvoiceNumberingScope.client);
+
+      const shared = await updateBusiness(
+        db,
+        makeBusiness({ id, name: 'Biz Scope', shortName: 'BS', invoiceNumberingScope: InvoiceNumberingScope.business })
+      );
+      expect(shared.data?.invoiceNumberingScope).toBe(InvoiceNumberingScope.business);
+
+      const renamed = await updateBusiness(db, makeBusiness({ id, name: 'Biz Scope 2', shortName: 'BS' }));
+      expect(renamed.data?.invoiceNumberingScope).toBe(InvoiceNumberingScope.business);
+
+      const invalid = await updateBusiness(
+        db,
+        makeBusiness({
+          id,
+          name: 'Biz Scope',
+          shortName: 'BS',
+          invoiceNumberingScope: 'global' as InvoiceNumberingScope
+        })
+      );
+      expect(invalid.success).toBe(false);
     });
 
     it('batch adds businesses', async () => {

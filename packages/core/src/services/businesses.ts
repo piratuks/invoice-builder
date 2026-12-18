@@ -28,6 +28,11 @@ const businessFields: (keyof Business)[] = [
   'isArchived'
 ];
 
+// Only written when the caller sends it, so a missing value keeps the database default ('client') on insert
+// and the stored value on update.
+const getBusinessFields = (data: { invoiceNumberingScope?: unknown }): (keyof Business)[] =>
+  data.invoiceNumberingScope === undefined ? businessFields : [...businessFields, 'invoiceNumberingScope'];
+
 export const getAllBusinesses = (
   db: DatabaseAdapter,
   filter?: FilterData[]
@@ -49,7 +54,7 @@ export const getAllBusinesses = (
 };
 
 export const addBusiness = (db: DatabaseAdapter, data: BusinessAdd): Promise<Response<Business & EntityWithCounts>> => {
-  const handle = handleEntity<Business>(db, 'businesses', 'b', businessFields, {
+  const handle = handleEntity<Business>(db, 'businesses', 'b', getBusinessFields(data), {
     joins: `LEFT JOIN invoices i ON i."businessId" = b.id`,
     invoiceCountExpr: `
         COUNT(DISTINCT CASE WHEN i."invoiceType" = 'invoice'
@@ -67,7 +72,7 @@ export const updateBusiness = (
   db: DatabaseAdapter,
   data: BusinessUpdate
 ): Promise<Response<Business & EntityWithCounts>> => {
-  const handle = handleEntity<Business>(db, 'businesses', 'b', businessFields, {
+  const handle = handleEntity<Business>(db, 'businesses', 'b', getBusinessFields(data), {
     joins: `LEFT JOIN invoices i ON i."businessId" = b."id"`,
     invoiceCountExpr: `
         COUNT(DISTINCT CASE WHEN i."invoiceType" = 'invoice'

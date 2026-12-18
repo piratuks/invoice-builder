@@ -71,6 +71,8 @@
     },
     "noItem": "Unternehmen auswählen, um Details anzuzeigen.",
     "role": "Rolle",
+    "sharedInvoiceNumbering": "Eine Rechnungsnummernfolge für alle Kunden",
+    "sharedInvoiceNumberingHelper": "Ein: Rechnungen dieses Unternehmens teilen sich eine Nummernfolge über alle Kunden, Angebote eine eigene. Aus: Jeder Kunde hat eigene Folgen. Bestehende Nummern bleiben unverändert.",
     "title": "Unternehmen",
     "website": "Webseite"
   },

@@ -15,7 +15,7 @@ import type {
   InvoiceUpdate,
   Response
 } from '@invoice-builder/contracts';
-import { InvoiceStatus, InvoiceType } from '@invoice-builder/contracts';
+import { InvoiceNumberingScope, InvoiceStatus, InvoiceType } from '@invoice-builder/contracts';
 
 import type { DatabaseAdapter } from '../types/DatabaseAdapter';
 import type { EntityInput, EntityWithId } from '../types/entityWithId';
@@ -299,16 +299,23 @@ const formatSequenceWithWidth = (nextSequence: number, width?: number) => {
   return raw.padStart(width, '0');
 };
 
+/** Reads the numbers already used. A `clientId` of `null` reads every client of the business. */
 const getSequenceScopeStats = async (
   db: DatabaseAdapter,
   businessId: number,
-  clientId: number,
+  clientId: number | null,
   invoiceType: InvoiceType
 ): Promise<{ maxNumericValue: number; maxWidth: number }> => {
-  const rows = await db.all<{ invoiceNumber: string | null }>(
-    `SELECT "invoiceNumber" FROM invoices WHERE "businessId" = ? AND "clientId" = ? AND "invoiceType" = ?`,
-    [businessId, clientId, invoiceType]
-  );
+  const rows =
+    clientId === null
+      ? await db.all<{ invoiceNumber: string | null }>(
+          `SELECT "invoiceNumber" FROM invoices WHERE "businessId" = ? AND "invoiceType" = ?`,
+          [businessId, invoiceType]
+        )
+      : await db.all<{ invoiceNumber: string | null }>(
+          `SELECT "invoiceNumber" FROM invoices WHERE "businessId" = ? AND "clientId" = ? AND "invoiceType" = ?`,
+          [businessId, clientId, invoiceType]
+        );
 
   let maxNumericValue = 0;
   let maxWidth = 0;
@@ -322,6 +329,62 @@ const getSequenceScopeStats = async (
   }
 
   return { maxNumericValue, maxWidth };
+};
+
+type SequenceHandler = (data: InvoiceSequence, isUpdate?: boolean) => Promise<Response<number>>;
+
+const getNumberingScope = async (db: DatabaseAdapter, businessId: number): Promise<InvoiceNumberingScope> => {
+  const row = await db.get<{ invoiceNumberingScope: string | null }>(
+    `SELECT "invoiceNumberingScope" FROM businesses WHERE "id" = ?`,
+    [businessId]
+  );
+  return row?.invoiceNumberingScope === InvoiceNumberingScope.business
+    ? InvoiceNumberingScope.business
+    : InvoiceNumberingScope.client;
+};
+
+/**
+ * Next number when all clients of a business share one sequence. The sequence rows stay per client; the business
+ * counter is the highest of them, and never below the highest number already used plus one, so switching a
+ * business from per-client numbering continues after its highest number instead of repeating one.
+ */
+const getBusinessSequenceState = async (
+  db: DatabaseAdapter,
+  businessId: number,
+  invoiceType: InvoiceType
+): Promise<{ nextSequence: number; maxWidth: number; hasHistory: boolean }> => {
+  const stored = await db.get<{ nextSequence: number | string | null }>(
+    `SELECT MAX("nextSequence") AS "nextSequence" FROM invoice_sequences WHERE "businessId" = ? AND "invoiceType" = ?`,
+    [businessId, invoiceType]
+  );
+  const storedNext = Number(stored?.nextSequence ?? 0);
+  const stats = await getSequenceScopeStats(db, businessId, null, invoiceType);
+
+  return {
+    nextSequence: Math.max(storedNext, stats.maxNumericValue + 1, 1),
+    maxWidth: stats.maxWidth,
+    hasHistory: storedNext > 0 || stats.maxNumericValue > 0
+  };
+};
+
+/**
+ * Saves the business counter on the client's own row, only ever moving it forward. The highest row is the
+ * business counter, and a later switch back to per-client numbering continues after this client's last number.
+ */
+const saveBusinessSequence = async (
+  db: DatabaseAdapter,
+  handleSequences: SequenceHandler,
+  data: { businessId: number; clientId: number; invoiceType: InvoiceType; nextSequence: number }
+): Promise<Response<number>> => {
+  const row = await db.get<InvoiceSequence>(
+    `SELECT * FROM invoice_sequences WHERE "businessId" = ? AND "clientId" = ? AND "invoiceType" = ?`,
+    [data.businessId, data.clientId, data.invoiceType]
+  );
+
+  if (!row) return handleSequences({ ...data } as InvoiceSequence);
+  if (Number(row.nextSequence) >= data.nextSequence) return { success: true } as Response<number>;
+
+  return handleSequences({ ...data, id: row.id } as InvoiceSequence, true);
 };
 
 const getScopedNextSequence = async (
@@ -428,6 +491,22 @@ const processSequence = async (
 ) => {
   const { clientId, businessId, invoiceType } = data;
   if (clientId == undefined || businessId == undefined || !invoiceType) return { success: true } as Response<number>;
+
+  if ((await getNumberingScope(db, businessId)) === InvoiceNumberingScope.business) {
+    // The invoice is already saved, so the business state already counts its number.
+    const { nextSequence } = await getBusinessSequenceState(db, businessId, invoiceType);
+    const r = await saveBusinessSequence(db, handlers.handleSequences, {
+      businessId,
+      clientId,
+      invoiceType,
+      nextSequence
+    });
+    if (!r.success) {
+      await rollbackOrThrow(db);
+      return r;
+    }
+    return { success: true } as Response<number>;
+  }
 
   const currentSequence = await db.get<InvoiceSequence>(
     `SELECT * FROM invoice_sequences WHERE "businessId" = ? and "clientId" = ? and "invoiceType" = ?`,
@@ -552,7 +631,63 @@ const setPaidAtAndClosedAt = <T extends { status?: InvoiceStatus; paidAt?: strin
   return invoice;
 };
 
-type SequenceHandler = (data: InvoiceSequence, isUpdate?: boolean) => Promise<Response<number>>;
+const getBusinessDuplicateInvoiceNumber = async (
+  db: DatabaseAdapter,
+  handleSequences: SequenceHandler,
+  data: {
+    businessId: number;
+    clientId: number;
+    originalInvoiceNumber?: string;
+    originalInvoiceType: InvoiceType;
+    isQuotationConversion: boolean;
+  }
+): Promise<Response<string>> => {
+  const { businessId, clientId, originalInvoiceNumber, originalInvoiceType, isQuotationConversion } = data;
+
+  if (isQuotationConversion) {
+    if (!originalInvoiceNumber) return { success: false };
+
+    const parsedOriginalNumber = parseNumericInvoiceNumber(originalInvoiceNumber);
+    if (!parsedOriginalNumber) return { success: true, data: originalInvoiceNumber };
+
+    // Any client of the business may already hold the quote's number as an invoice number.
+    const existingInvoice = await db.get<{ id: number }>(
+      `SELECT "id" FROM invoices WHERE "businessId" = ? AND "invoiceType" = ? AND "invoiceNumber" = ?`,
+      [businessId, InvoiceType.invoice, originalInvoiceNumber]
+    );
+    const state = await getBusinessSequenceState(db, businessId, InvoiceType.invoice);
+    const invoiceNumber = existingInvoice ? state.nextSequence : parsedOriginalNumber.numericValue;
+
+    const saved = await saveBusinessSequence(db, handleSequences, {
+      businessId,
+      clientId,
+      invoiceType: InvoiceType.invoice,
+      nextSequence: invoiceNumber + 1
+    });
+    if (!saved.success) return { success: false };
+
+    return {
+      success: true,
+      data: existingInvoice
+        ? formatSequenceWithWidth(invoiceNumber, Math.max(parsedOriginalNumber.width, state.maxWidth))
+        : originalInvoiceNumber
+    };
+  }
+
+  const state = await getBusinessSequenceState(db, businessId, originalInvoiceType);
+  const saved = await saveBusinessSequence(db, handleSequences, {
+    businessId,
+    clientId,
+    invoiceType: originalInvoiceType,
+    nextSequence: state.nextSequence + 1
+  });
+  if (!saved.success) return { success: false };
+
+  return {
+    success: true,
+    data: formatSequenceWithWidth(state.nextSequence, state.maxWidth > 0 ? state.maxWidth : undefined)
+  };
+};
 
 const getDuplicateInvoiceNumber = async (
   db: DatabaseAdapter,
@@ -568,6 +703,10 @@ const getDuplicateInvoiceNumber = async (
   const { businessId, clientId, originalInvoiceNumber, originalInvoiceType, targetInvoiceType } = data;
   const isQuotationConversion =
     originalInvoiceType === InvoiceType.quotation && targetInvoiceType === InvoiceType.invoice;
+
+  if ((await getNumberingScope(db, businessId)) === InvoiceNumberingScope.business) {
+    return getBusinessDuplicateInvoiceNumber(db, handleSequences, { ...data, isQuotationConversion });
+  }
 
   if (isQuotationConversion) {
     if (!originalInvoiceNumber) return { success: false };
@@ -820,6 +959,19 @@ export const getNextSequence = async (
   db: DatabaseAdapter,
   data: { businessId: number; clientId: number; invoiceType: InvoiceType }
 ): Promise<Response<NextSequenceData | undefined>> => {
+  if ((await getNumberingScope(db, data.businessId)) === InvoiceNumberingScope.business) {
+    const state = await getBusinessSequenceState(db, data.businessId, data.invoiceType);
+    if (!state.hasHistory) return { success: true, data: undefined };
+
+    return {
+      success: true,
+      data: {
+        nextSequence: state.nextSequence,
+        formattedSequence: formatSequenceWithWidth(state.nextSequence, state.maxWidth > 0 ? state.maxWidth : undefined)
+      }
+    };
+  }
+
   const currentSequence = await db.get<InvoiceSequence>(
     `SELECT * FROM invoice_sequences WHERE "businessId" = ? and "clientId" = ? and "invoiceType" = ?`,
     [data.businessId, data.clientId, data.invoiceType]
