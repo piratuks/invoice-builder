@@ -12,6 +12,10 @@ New features & improvements
 - Added an Aged receivables table to Reports, grouped by currency and due-date age, including outstanding balances outside the selected report period.
 - Kept the selected report currency when filters change and included currencies that contain debts outside the selected period.
 
+Bug fixes
+
+- Fixed reopening partly paid invoices or turning off the paid status to change them to paid instead of partially paid, including invoices with surcharges.
+
 ## 2026-12-10, version 3.3.1
 
 Bug fixes
