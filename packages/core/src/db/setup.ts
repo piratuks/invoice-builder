@@ -184,6 +184,7 @@ export const initSchema = async (db: DatabaseAdapter): Promise<void> => {
       "countryCode" TEXT,
       "peppolEndpointSchemeId" TEXT,
       "description" TEXT,
+      "invoiceNumberingScope" TEXT NOT NULL DEFAULT 'client' CHECK ("invoiceNumberingScope" IN ('client','business')),
       "isArchived" INTEGER NOT NULL DEFAULT 0 CHECK ("isArchived" IN (0,1)),
       "createdAt" ${getColumnType('DATETIME', db.type)} NOT NULL DEFAULT ${getDefaultValue("(datetime('now'))", db.type)},
       "updatedAt" ${getColumnType('DATETIME', db.type)} NOT NULL DEFAULT ${getDefaultValue("(datetime('now'))", db.type)}

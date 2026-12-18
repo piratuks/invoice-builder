@@ -1,3 +1,5 @@
+import type { InvoiceNumberingScope } from '../enums/invoiceNumberingScope';
+
 export interface BusinessMeta {
   id: number;
   name: string;
@@ -23,6 +25,7 @@ export interface BusinessMeta {
   fileType?: string;
   fileName?: string;
   description?: string;
+  invoiceNumberingScope?: InvoiceNumberingScope;
   isArchived: boolean;
 }
 
@@ -54,6 +57,7 @@ export interface BusinessAddMeta {
   fileType?: string;
   fileName?: string;
   description?: string;
+  invoiceNumberingScope?: InvoiceNumberingScope;
   isArchived: boolean;
 }
 

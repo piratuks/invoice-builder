@@ -61,7 +61,9 @@ describe('fresh schema setup', () => {
     expect(clientCols).toEqual(expect.arrayContaining(['vatCode', 'peppolEndpointId', 'countryCode']));
 
     const businessCols = (await getTableColumns(db, 'businesses')).map(c => c.name);
-    expect(businessCols).toEqual(expect.arrayContaining(['vatCode', 'code', 'peppolEndpointId']));
+    expect(businessCols).toEqual(
+      expect.arrayContaining(['vatCode', 'code', 'peppolEndpointId', 'invoiceNumberingScope'])
+    );
 
     const banksCols = (await getTableColumns(db, 'banks')).map(c => c.name);
     expect(banksCols).toEqual(expect.arrayContaining(['accountHolder', 'sortOrder']));

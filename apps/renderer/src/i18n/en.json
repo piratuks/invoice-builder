@@ -71,6 +71,8 @@
     },
     "noItem": "Selected a business to view details.",
     "role": "Role",
+    "sharedInvoiceNumbering": "One invoice number sequence for all clients",
+    "sharedInvoiceNumberingHelper": "On: invoices of this business share one number sequence across all clients, and quotes share another. Off: each client has its own sequences. Existing numbers do not change.",
     "title": "Business",
     "website": "Website"
   },

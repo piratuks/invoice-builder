@@ -71,6 +71,8 @@
     },
     "noItem": "Sélectionnez une entreprise pour afficher les détails.",
     "role": "Rôle",
+    "sharedInvoiceNumbering": "Une seule séquence de numéros de facture pour tous les clients",
+    "sharedInvoiceNumberingHelper": "Activé : les factures de cette entreprise partagent une seule séquence pour tous les clients, et les devis une autre. Désactivé : chaque client a ses propres séquences. Les numéros existants ne changent pas.",
     "title": "Entreprise",
     "website": "Site web"
   },
