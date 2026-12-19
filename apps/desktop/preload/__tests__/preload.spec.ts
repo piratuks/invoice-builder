@@ -44,6 +44,7 @@ describe('preload electronAPI bridge', () => {
 
     expect(ipcRenderer.invoke).toHaveBeenCalled();
     expect(ipcRenderer.invoke).toHaveBeenCalledWith(IpcChannel.checkForUpdates);
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith(IpcChannel.downloadUpdate);
     expect(ipcRenderer.on).toHaveBeenCalled();
     expect(ipcRenderer.invoke).toHaveBeenCalledWith(IpcChannel.initializeDb, {
       fullPath: 'C:\\data\\new.db',

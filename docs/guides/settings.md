@@ -27,7 +27,7 @@ From this screen you can:
 
 ### Desktop updates
 
-Use **Check for updates** to check GitHub Releases. A download shows progress and prompts you to restart when ready. If checking, downloading, or installing fails, the update status shows a localized error; try checking again later.
+After a database is ready, desktop and web/Docker deployments check GitHub Releases and show an informational notice once for each newer release. This check does not download anything. Desktop users can select **Check for update** in Settings to download and install; web/Docker deployments must be updated by their administrator. If checking, downloading, or installing fails, the update status shows a localized error; try again later.
 
 Linux AppImages use full downloads for in-app updates; the published `.zsync` file is for external AppImageUpdate-compatible tools. DEB updates use the system package manager and may require administrator authorization. macOS releases include a ZIP for the in-app updater as well as the DMG installer. Web/Docker deployments are updated by the administrator, not this control.
 

@@ -7,6 +7,7 @@ title: Changelog
 
 New features & improvements
 
+- Check for newer releases after a database is selected without downloading; show a dismissible notice once per release, with desktop downloads started from Settings and web/Docker updates left to the administrator.
 - Added an optional client purchase order number, or Order number, to invoices. The field appears on PDFs, is preserved when duplicating invoices or converting quotes to invoices, and is exported as EN 16931 BT-13 (`cac:OrderReference`) in UBL/PEPPOL and XRechnung XML.
 - Updated e-invoice reference validation so PEPPOL can use either the buyer reference (BT-10) or the order number (BT-13), while XRechnung continues to require the buyer reference (Leitweg-ID).
 - Added an Aged receivables table to Reports, grouped by currency and due-date age, including outstanding balances outside the selected report period.

@@ -53,6 +53,8 @@ vi.mock('../../shared/hooks/other/useBeforeLeave', () => ({
   })
 }));
 vi.mock('../AppLayout', () => ({ AppLayout: () => <div>app-layout</div> }));
+vi.mock('../Updater', () => ({ Updater: () => null }));
+vi.mock('../UpdateAvailableNotice', () => ({ UpdateAvailableNotice: () => null }));
 vi.mock('../DatabaseChooser/DatabaseChooser', () => ({
   DatabaseChooser: ({ onDatabaseRead }: { onDatabaseRead: () => void }) => {
     mocks.databaseRead = onDatabaseRead;

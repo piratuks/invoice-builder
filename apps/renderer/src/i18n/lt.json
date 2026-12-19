@@ -746,6 +746,10 @@
       "tutorial": "Instrukcija",
       "wallOfFame": "Garbės siena"
     },
+    "updateAvailableDismiss": "Supratau",
+    "updateAvailableText": "Yra nauja versija ({{newVersion}}). Nieko neatsisiųsta. Norėdami atsisiųsti ir įdiegti, nustatymuose pasirinkite „Tikrinti, ar yra naujinimų“.",
+    "updateAvailableTitle": "Yra naujinimas",
+    "updateAvailableWebText": "Yra naujesnė versija ({{newVersion}}). Šią žiniatinklio / Docker diegimo versiją turi atnaujinti administratorius.",
     "updateConfirmText": "Nauja versija ({{newVersion}}) paruošta. Perkrauti dabar, kad atnaujintumėte iš {{currentVersion}}? Atšaukę, atnaujinimas bus kitą kartą paleidus programą.",
     "updateDatabaseWarning": "Prieš diegdami įsitikinkite, kad visų esamų duomenų bazių migracijos iki 2.10.0 versijos yra užbaigtos, ir sukurkite atsarginę kopiją. 3.0.2 versija neatnaujina duomenų bazių, kurių migracijos neužbaigtos."
   },
