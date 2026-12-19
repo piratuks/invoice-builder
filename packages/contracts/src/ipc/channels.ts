@@ -20,6 +20,7 @@ export const IpcChannel = {
   batchAddStyleProfile: 'batch-add-styleProfile',
   batchAddUnit: 'batch-add-unit',
   checkForUpdates: 'check-for-updates',
+  downloadUpdate: 'download-update',
   updateError: 'update-error',
   deleteBank: 'delete-bank',
   deleteBusiness: 'delete-business',

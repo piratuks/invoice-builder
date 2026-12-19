@@ -1,8 +1,8 @@
-import { describe, beforeEach, it, expect, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { Provider } from 'react-redux';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n';
 import { store } from '../../state/configureStore';
 import {
@@ -17,7 +17,8 @@ import { Updater } from '../Updater';
 const updaterMocks = vi.hoisted(() => ({
   onUpdateError: undefined as (() => void) | undefined,
   unsubscribeError: vi.fn(),
-  onUpdateDownloaded: undefined as ((version: string) => void) | undefined
+  onUpdateDownloaded: undefined as ((version: string) => void) | undefined,
+  restartApp: vi.fn()
 }));
 
 vi.mock('../../shared/api/restApi', () => ({
@@ -33,7 +34,7 @@ vi.mock('../../shared/api/restApi', () => ({
       updaterMocks.onUpdateDownloaded = callback;
       return () => {};
     },
-    restartApp: vi.fn()
+    restartApp: updaterMocks.restartApp
   })
 }));
 
@@ -46,6 +47,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 describe('Updater', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    updaterMocks.restartApp.mockClear();
     updaterMocks.onUpdateDownloaded = undefined;
     store.dispatch(setVersion('2.10.0'));
     store.dispatch(setNewVersion(undefined));
@@ -78,7 +80,7 @@ describe('Updater', () => {
     ).toBeInTheDocument();
   });
 
-  it.skip('does not show the database upgrade warning for later releases', async () => {
+  it('does not show the database upgrade warning for later releases', async () => {
     render(<Updater />, { wrapper });
 
     act(() => updaterMocks.onUpdateDownloaded?.('3.0.3'));
@@ -89,5 +91,16 @@ describe('Updater', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByText(i18n.t('settingsMenuItems.updateDatabaseWarning'))).not.toBeInTheDocument();
+  });
+
+  it('keeps the download-complete restart confirmation independent of startup notice dismissal', () => {
+    render(<Updater />, { wrapper });
+    act(() => updaterMocks.onUpdateDownloaded?.('3.2.1'));
+
+    expect(
+      screen.getByText(i18n.t('settingsMenuItems.updateConfirmText', { currentVersion: '2.10.0', newVersion: '3.2.1' }))
+    ).toBeInTheDocument();
+    act(() => screen.getByRole('button', { name: i18n.t('common.confirm') }).click());
+    expect(updaterMocks.restartApp).toHaveBeenCalledOnce();
   });
 });

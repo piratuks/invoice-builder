@@ -6,6 +6,7 @@ import { webApi } from '../platformApi';
 const jsonResponse = (body: unknown, ok = true) =>
   ({
     ok,
+    status: ok ? 200 : 503,
     json: () => Promise.resolve(body),
     arrayBuffer: () => Promise.resolve(new Uint8Array([1, 2, 3]).buffer)
   }) as Response;
@@ -37,9 +38,38 @@ describe('webApi', () => {
     await expect(webApi().getAppVersion()).resolves.toBe('1.2.3');
   });
 
+  it('checks GitHub Releases against the deployed version without downloading', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ version: '3.4.0' }))
+      .mockResolvedValueOnce(jsonResponse({ tag_name: 'v3.5.0' }));
+
+    await expect(webApi().checkForUpdates()).resolves.toBe('v3.5.0');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.github.com/repos/piratuks/invoice-builder/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not report an equal or older release for web deployments', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ version: '3.4.0' }))
+      .mockResolvedValueOnce(jsonResponse({ tag_name: 'v3.4.0' }));
+    await expect(webApi().checkForUpdates()).resolves.toBeUndefined();
+
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ version: '3.4.0' }))
+      .mockResolvedValueOnce(jsonResponse({ tag_name: 'v3.3.9' }));
+    await expect(webApi().checkForUpdates()).resolves.toBeUndefined();
+  });
+
+  it('reports GitHub release lookup failures rather than silently skipping the check', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ version: '3.4.0' })).mockResolvedValueOnce(jsonResponse({}, false));
+    await expect(webApi().checkForUpdates()).rejects.toThrow('Release check failed with status 503');
+  });
+
   it('no-ops for update related methods on web', async () => {
     const api = webApi();
-    await expect(api.checkForUpdates()).resolves.toBeUndefined();
+    await expect(api.downloadUpdate()).resolves.toBe(false);
     expect(api.restartApp()).toBeUndefined();
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});

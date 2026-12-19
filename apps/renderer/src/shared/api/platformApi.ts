@@ -110,6 +110,24 @@ const mapAttachmentToWeb = async (ia: InvoiceAttachment) => ({
   data: await fileToBase64(ia.data)
 });
 
+const getReleaseVersion = (version: string) => {
+  const match = version.replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)/);
+  return match?.slice(1).map(Number);
+};
+
+const isNewerVersion = (candidate: string, current: string) => {
+  const candidateParts = getReleaseVersion(candidate);
+  const currentParts = getReleaseVersion(current);
+  if (!candidateParts || !currentParts) return false;
+
+  for (let index = 0; index < 3; index += 1) {
+    if (candidateParts[index] !== currentParts[index]) {
+      return candidateParts[index] > currentParts[index];
+    }
+  }
+  return false;
+};
+
 const getWorkspaceId = () => {
   const storage = typeof window !== 'undefined' ? window.sessionStorage : undefined;
   const storageKey = 'invoice-builder-workspace-id';
@@ -273,7 +291,21 @@ export const webApi = () => {
 
     getAppVersion: () => apiGet<{ version: string }>('/api/version').then(r => r.version),
 
-    checkForUpdates: () => Promise.resolve(),
+    checkForUpdates: async () => {
+      const [currentVersion, releasesResponse] = await Promise.all([
+        apiGet<{ version: string }>('/api/version'),
+        fetch('https://api.github.com/repos/piratuks/invoice-builder/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' }
+        })
+      ]);
+      if (!releasesResponse.ok) throw new Error(`Release check failed with status ${releasesResponse.status}`);
+
+      const release = (await releasesResponse.json()) as { tag_name?: unknown };
+      if (typeof release.tag_name !== 'string') throw new Error('Latest release is missing a version tag');
+
+      return isNewerVersion(release.tag_name, currentVersion.version) ? release.tag_name : undefined;
+    },
+    downloadUpdate: () => Promise.resolve(false),
     // Updates are managed by the deployment in web mode.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     onUpdateError: (_callback: () => void) => () => {},

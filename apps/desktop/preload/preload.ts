@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAppVersion: () => ipcRenderer.invoke(IpcChannel.getAppVersion),
 
   checkForUpdates: () => ipcRenderer.invoke(IpcChannel.checkForUpdates),
+  downloadUpdate: () => ipcRenderer.invoke(IpcChannel.downloadUpdate),
   onUpdateError: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on(IpcChannel.updateError, listener);

@@ -55,7 +55,8 @@ describe('SettingsPage', () => {
     exportAllData: vi.fn(),
     importAllData: vi.fn(),
     openUrl: vi.fn(),
-    checkForUpdates: vi.fn()
+    checkForUpdates: vi.fn(),
+    downloadUpdate: vi.fn()
   };
 
   const baseSettings = {

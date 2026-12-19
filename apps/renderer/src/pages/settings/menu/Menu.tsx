@@ -279,7 +279,10 @@ export const Menu: FC<Props> = ({
                 onClick: () => {
                   dispatch(setUpdateMessage(t('common.checking')));
                   void getApi()
-                    .checkForUpdates()
+                    .downloadUpdate()
+                    .then(isUpdateAvailable => {
+                      if (!isUpdateAvailable) dispatch(setUpdateMessage(t('common.noUpdate')));
+                    })
                     .catch(() => dispatch(setUpdateMessage(t('common.updateError'))));
                 }
               }
