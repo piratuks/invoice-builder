@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   confirmNavigation: vi.fn(),
   showPrompt: false,
   databaseRead: undefined as (() => void) | undefined,
+  surveyNoticeDbReady: false,
   closeToast: undefined as ((id: string) => void) | undefined,
   confirmation: undefined as { onCancel: () => void; onConfirm: () => void } | undefined
 }));
@@ -55,6 +56,12 @@ vi.mock('../../shared/hooks/other/useBeforeLeave', () => ({
 vi.mock('../AppLayout', () => ({ AppLayout: () => <div>app-layout</div> }));
 vi.mock('../Updater', () => ({ Updater: () => null }));
 vi.mock('../UpdateAvailableNotice', () => ({ UpdateAvailableNotice: () => null }));
+vi.mock('../UserSurveyNotice', () => ({
+  UserSurveyNotice: ({ dbReady }: { dbReady: boolean }) => {
+    mocks.surveyNoticeDbReady = dbReady;
+    return null;
+  }
+}));
 vi.mock('../DatabaseChooser/DatabaseChooser', () => ({
   DatabaseChooser: ({ onDatabaseRead }: { onDatabaseRead: () => void }) => {
     mocks.databaseRead = onDatabaseRead;
@@ -94,6 +101,7 @@ describe('App', () => {
       error: undefined
     };
     mocks.showPrompt = false;
+    mocks.surveyNoticeDbReady = false;
     store.dispatch({ type: 'pageSlice/logout' });
     for (const toast of store.getState().pageSlice.toasts)
       store.dispatch({ type: 'pageSlice/removeToast', payload: toast.id });
@@ -102,9 +110,11 @@ describe('App', () => {
   it('reads the selected database and switches to the app layout', () => {
     render(<App />, { wrapper });
     expect(screen.getByText('database-chooser')).toBeInTheDocument();
+    expect(mocks.surveyNoticeDbReady).toBe(false);
 
     act(() => mocks.databaseRead?.());
     expect(screen.getByText('app-layout')).toBeInTheDocument();
+    expect(mocks.surveyNoticeDbReady).toBe(true);
   });
 
   it.each([
