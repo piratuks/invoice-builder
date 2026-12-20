@@ -42,11 +42,11 @@ import {
 import { createTestDatabase } from './testDb';
 
 const insertBusiness = async (db: DatabaseAdapter, name: string, shortName: string) => {
-  return db.run(`INSERT INTO businesses ("name", "shortName") VALUES (?, ?);`, [name, shortName], true);
+  return db.run(`INSERT INTO businesses ("name", "shortName") VALUES (?, ?)`, [name, shortName], true);
 };
 
 const insertClient = async (db: DatabaseAdapter, name: string, shortName: string) => {
-  return db.run(`INSERT INTO clients ("name", "shortName") VALUES (?, ?);`, [name, shortName], true);
+  return db.run(`INSERT INTO clients ("name", "shortName") VALUES (?, ?)`, [name, shortName], true);
 };
 
 const getCurrencyId = async (db: DatabaseAdapter, code: string) => {
@@ -151,6 +151,10 @@ const loadNextSequence = async (
 const failRunContaining = (db: DatabaseAdapter, fragment: string): DatabaseAdapter =>
   new Proxy(db, {
     get(target, property) {
+      if (property === 'withTransactionConnection' && target.withTransactionConnection) {
+        return <T>(callback: (connection: DatabaseAdapter) => Promise<T>) =>
+          target.withTransactionConnection!(connection => callback(failRunContaining(connection, fragment)));
+      }
       if (property === 'run') {
         return async (sql: string, params?: unknown[], returnId?: boolean) => {
           if (sql.includes(fragment)) {
@@ -547,11 +551,11 @@ describe('invoice numbering scope', () => {
 
   // Creates a document the way the form does: take the suggested number, or type `typed` when there is none.
   const issue = async (businessId: number, clientId: number, invoiceType = InvoiceType.invoice, typed = '1') => {
-    const invoiceNumber = (await suggest(businessId, clientId, invoiceType)) ?? typed;
-    const result = await addInvoice(
-      db,
-      createInvoicePayload(businessId, clientId, currencyId, invoiceNumber, invoiceType)
-    );
+    const suggestedNumber = await suggest(businessId, clientId, invoiceType);
+    const result = await addInvoice(db, {
+      ...createInvoicePayload(businessId, clientId, currencyId, suggestedNumber ?? typed, invoiceType),
+      useSuggestedInvoiceNumber: suggestedNumber !== undefined
+    });
     expect(result.success).toBe(true);
     return result.data as InvoiceRow;
   };
@@ -660,6 +664,63 @@ describe('invoice numbering scope', () => {
     expect(result.success).toBe(true);
     expect(await convertedNumber(quoteOfB.id as number)).toBe('2');
     expect(await suggest(businessId, clientA)).toBe('3');
+  });
+
+  it('treats padded and unpadded numbers as the same number on conversion', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    await issue(businessId, clientA, InvoiceType.invoice, '9');
+    const quote = await issue(businessId, clientB, InvoiceType.quotation, '0009');
+
+    expect((await duplicateInvoice(db, quote.id, InvoiceType.invoice)).success).toBe(true);
+    expect(await convertedNumber(quote.id)).toBe('0010');
+  });
+
+  it('assigns distinct business numbers to concurrent saves and a duplicate', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    const invoice = await issue(businessId, clientA, InvoiceType.invoice, '0009');
+    const suggestedNumber = (await suggest(businessId, clientA))!;
+    expect(suggestedNumber).toBe('0010');
+
+    const assignments = await Promise.all([
+      ...[clientA, clientB].map(clientId =>
+        addInvoice(db, {
+          ...createInvoicePayload(businessId, clientId, currencyId, suggestedNumber),
+          useSuggestedInvoiceNumber: true
+        })
+      ),
+      duplicateInvoice(db, invoice.id, InvoiceType.invoice)
+    ]);
+
+    expect(assignments.every(result => result.success)).toBe(true);
+    expect(assignments.map(result => (result.data as InvoiceRow).invoiceNumber).sort()).toEqual([
+      '0010',
+      '0011',
+      '0012'
+    ]);
+    const manuallyNumbered = await addInvoice(db, createInvoicePayload(businessId, clientB, currencyId, '0009'));
+    expect(manuallyNumbered).toMatchObject({ success: true, data: { invoiceNumber: '0009' } });
+    expect(await suggest(businessId, clientB)).toBe('0013');
+  });
+
+  it('rolls back invoice creation and edits when the sequence cannot be saved', async () => {
+    const { businessId, clientA, clientB } = await setup(InvoiceNumberingScope.business);
+    const invoice = await issue(businessId, clientA);
+    const failingDb = failRunContaining(db, 'invoice_sequences');
+
+    const payload = createInvoicePayload(businessId, clientB, currencyId, '4');
+    expect((await addInvoice(failingDb, payload)).success).toBe(false);
+    expect(await db.get('SELECT "id" FROM invoices WHERE "clientId" = ?', [clientB])).toBeNull();
+
+    const updated = { ...(invoice as unknown as Invoice), invoiceNumber: '7' };
+    expect((await updateInvoice(failingDb, updated)).success).toBe(false);
+    expect(await db.get('SELECT "invoiceNumber" FROM invoices WHERE "id" = ?', [invoice.id])).toEqual({
+      invoiceNumber: '1'
+    });
+    expect(await suggest(businessId, clientA)).toBe('2');
+
+    expect((await addInvoice(db, payload)).success).toBe(true);
+    expect((await updateInvoice(db, updated)).success).toBe(true);
+    expect(await suggest(businessId, clientB)).toBe('8');
   });
 
   it('keeps the quote number on conversion when no invoice of the business holds it', async () => {

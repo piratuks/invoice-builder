@@ -144,7 +144,7 @@ export const createPostgresAdapter = (
     return pool.query(text, params);
   };
 
-  return {
+  const createAdapter = (execute: typeof runQuery, close: DatabaseAdapter['close']): DatabaseAdapter => ({
     type: DatabaseType.postgre,
     run: async (sql: string, params: unknown[] = [], returningId = false) => {
       const isInsert = sql.trim().toUpperCase().startsWith('INSERT');
@@ -157,14 +157,14 @@ export const createPostgresAdapter = (
         params = params.map(boolToInt);
       }
 
-      const res = await runQuery(sql, params);
+      const res = await execute(sql, params);
       if (isInsert && returningId) {
         return res.rows[0]?.id ?? -1;
       }
       return res.rowCount ?? 0;
     },
     get: async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => {
-      const res = await runQuery(sql, params);
+      const res = await execute(sql, params);
       if (!res.rows[0]) return null;
       const convertedBooleanRow = convertBooleanFields(res.rows[0] as Record<string, unknown>);
       const convertedDateRow = convertDateFields(convertedBooleanRow as Record<string, unknown>);
@@ -172,20 +172,24 @@ export const createPostgresAdapter = (
       return convertedDateRow as T;
     },
     all: async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => {
-      const res = await runQuery(sql, params);
+      const res = await execute(sql, params);
       const convertedBooleanRow = convertBooleanFieldsArray(res.rows as Record<string, unknown>[]);
       const convertedDateRow = convertDateFieldsArray(convertedBooleanRow as Record<string, unknown>[]);
 
       return convertedDateRow as T[];
     },
     query: async (sql: string, params: unknown[] = []) => {
-      const res = await runQuery(sql, params);
+      const res = await execute(sql, params);
       const convertedBooleanRow = convertBooleanFieldsArray(res.rows as Record<string, unknown>[]);
       const convertedDateRow = convertDateFieldsArray(convertedBooleanRow as Record<string, unknown>[]);
 
       return { rows: convertedDateRow };
     },
-    close: async () => {
+    close
+  });
+
+  return {
+    ...createAdapter(runQuery, async () => {
       if (!closePromise) {
         closePromise = (async () => {
           await releaseClient();
@@ -193,6 +197,22 @@ export const createPostgresAdapter = (
         })();
       }
       await closePromise;
+    }),
+    withTransactionConnection: async callback => {
+      const client = await pool.connect();
+      try {
+        const result = await callback(
+          createAdapter(
+            (sql, params) => client.query(convertQuestionToDollar(sql), params),
+            async () => {}
+          )
+        );
+        client.release();
+        return result;
+      } catch (error) {
+        client.release(true);
+        throw error;
+      }
     }
   };
 };

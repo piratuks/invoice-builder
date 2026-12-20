@@ -285,6 +285,7 @@ export interface InvoiceAddMeta {
   issuedAt?: string;
   dueDate?: string;
   invoiceNumber?: string;
+  useSuggestedInvoiceNumber?: boolean;
   orderNumber?: string;
   isArchived?: boolean;
   status?: InvoiceStatus;

@@ -144,6 +144,7 @@ export interface InvoiceInfo {
   issuedAt?: string;
   invoiceType?: InvoiceType;
   invoiceNumber?: string;
+  useSuggestedInvoiceNumber?: boolean;
   orderNumber?: string;
   dueDate?: string;
   invoicePrefix?: string;
