@@ -99,7 +99,7 @@ Enter the invoice details, including:
 - The prefix and suffix are saved as a snapshot if they were configured on the [Settings screen](./settings.md#invoice--file-naming).
 - You can also change or add them here, even if they were not configured in Settings.
 - If configured, the prefix and suffix are always incorporated into the invoice number automatically.
-- The suggested invoice number continues the client's own sequence, or the business's sequence when [**One invoice number sequence for all clients**](./businesses.md#invoice-numbering) is turned on for the business.
+- The suggested invoice number continues the client's own sequence, or the business's sequence when [**One invoice number sequence for all clients**](./businesses.md#invoice-numbering) is turned on for the business. The app assigns the current business-wide number when you save an unedited suggestion. If you edit the number, the app keeps what you entered.
 
 :::
 

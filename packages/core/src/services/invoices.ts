@@ -15,7 +15,7 @@ import type {
   InvoiceUpdate,
   Response
 } from '@invoice-builder/contracts';
-import { InvoiceNumberingScope, InvoiceStatus, InvoiceType } from '@invoice-builder/contracts';
+import { DatabaseType, InvoiceNumberingScope, InvoiceStatus, InvoiceType } from '@invoice-builder/contracts';
 
 import type { DatabaseAdapter } from '../types/DatabaseAdapter';
 import type { EntityInput, EntityWithId } from '../types/entityWithId';
@@ -305,7 +305,7 @@ const getSequenceScopeStats = async (
   businessId: number,
   clientId: number | null,
   invoiceType: InvoiceType
-): Promise<{ maxNumericValue: number; maxWidth: number }> => {
+): Promise<{ maxNumericValue: number; maxWidth: number; usedNumbers: Set<number> }> => {
   const rows =
     clientId === null
       ? await db.all<{ invoiceNumber: string | null }>(
@@ -317,6 +317,7 @@ const getSequenceScopeStats = async (
           [businessId, clientId, invoiceType]
         );
 
+  const usedNumbers = new Set<number>();
   let maxNumericValue = 0;
   let maxWidth = 0;
 
@@ -324,11 +325,12 @@ const getSequenceScopeStats = async (
     const parsed = parseNumericInvoiceNumber(row.invoiceNumber);
     if (!parsed) continue;
 
+    usedNumbers.add(parsed.numericValue);
     maxNumericValue = Math.max(maxNumericValue, parsed.numericValue);
     maxWidth = Math.max(maxWidth, parsed.width);
   }
 
-  return { maxNumericValue, maxWidth };
+  return { maxNumericValue, maxWidth, usedNumbers };
 };
 
 type SequenceHandler = (data: InvoiceSequence, isUpdate?: boolean) => Promise<Response<number>>;
@@ -352,7 +354,7 @@ const getBusinessSequenceState = async (
   db: DatabaseAdapter,
   businessId: number,
   invoiceType: InvoiceType
-): Promise<{ nextSequence: number; maxWidth: number; hasHistory: boolean }> => {
+): Promise<{ nextSequence: number; maxWidth: number; hasHistory: boolean; usedNumbers: Set<number> }> => {
   const stored = await db.get<{ nextSequence: number | string | null }>(
     `SELECT MAX("nextSequence") AS "nextSequence" FROM invoice_sequences WHERE "businessId" = ? AND "invoiceType" = ?`,
     [businessId, invoiceType]
@@ -363,6 +365,7 @@ const getBusinessSequenceState = async (
   return {
     nextSequence: Math.max(storedNext, stats.maxNumericValue + 1, 1),
     maxWidth: stats.maxWidth,
+    usedNumbers: stats.usedNumbers,
     hasHistory: storedNext > 0 || stats.maxNumericValue > 0
   };
 };
@@ -651,11 +654,8 @@ const getBusinessDuplicateInvoiceNumber = async (
     if (!parsedOriginalNumber) return { success: true, data: originalInvoiceNumber };
 
     // Any client of the business may already hold the quote's number as an invoice number.
-    const existingInvoice = await db.get<{ id: number }>(
-      `SELECT "id" FROM invoices WHERE "businessId" = ? AND "invoiceType" = ? AND "invoiceNumber" = ?`,
-      [businessId, InvoiceType.invoice, originalInvoiceNumber]
-    );
     const state = await getBusinessSequenceState(db, businessId, InvoiceType.invoice);
+    const existingInvoice = state.usedNumbers.has(parsedOriginalNumber.numericValue);
     const invoiceNumber = existingInvoice ? state.nextSequence : parsedOriginalNumber.numericValue;
 
     const saved = await saveBusinessSequence(db, handleSequences, {
@@ -888,10 +888,12 @@ const getInvoices = async (db: DatabaseAdapter, options: GetInvoicesOptions) => 
 
   const invoiceItemIds = invoiceItems.map(i => i.id) as number[];
   const placeholdersItems = invoiceItemIds.map(() => '?').join(', ');
-  const invoiceItemSnapshots = await db.all<InvoiceItemSnapshots>(
-    `SELECT sps.* FROM invoice_item_snapshots as sps WHERE "parentInvoiceItemId" IN (${placeholdersItems})`,
-    invoiceItemIds
-  );
+  const invoiceItemSnapshots = invoiceItemIds.length
+    ? await db.all<InvoiceItemSnapshots>(
+        `SELECT sps.* FROM invoice_item_snapshots as sps WHERE "parentInvoiceItemId" IN (${placeholdersItems})`,
+        invoiceItemIds
+      )
+    : [];
 
   return invoices.map(invoice => {
     const specificCustomization = invoiceCustomization.find(p => p.parentInvoiceId === invoice.id);
@@ -1032,7 +1034,38 @@ export const deleteInvoice = async (db: DatabaseAdapter, id: number) => {
   }
 };
 
-export const addInvoice = async (db: DatabaseAdapter, data: InvoiceAdd) => {
+const sqliteInvoiceWrites = new WeakMap<DatabaseAdapter, Promise<void>>();
+
+const runInvoiceWrite = async <T>(db: DatabaseAdapter, write: (connection: DatabaseAdapter) => Promise<T>) => {
+  if (db.withTransactionConnection) return db.withTransactionConnection(write);
+  if (db.type !== DatabaseType.sqlite) return write(db);
+
+  // SQLite cannot overlap transactions on a single connection.
+  const previous = sqliteInvoiceWrites.get(db);
+  let release!: () => void;
+  const queued = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  sqliteInvoiceWrites.set(db, queued);
+  await previous;
+  try {
+    return await write(db);
+  } finally {
+    release();
+    if (sqliteInvoiceWrites.get(db) === queued) sqliteInvoiceWrites.delete(db);
+  }
+};
+
+const beginInvoiceWrite = (db: DatabaseAdapter) =>
+  db.run(db.type === DatabaseType.sqlite ? 'BEGIN IMMEDIATE' : 'BEGIN');
+
+const lockInvoiceBusiness = async (db: DatabaseAdapter, businessId?: number) => {
+  if (db.type === DatabaseType.postgre && businessId != undefined) {
+    await db.get('SELECT "id" FROM businesses WHERE "id" = ? FOR UPDATE', [businessId]);
+  }
+};
+
+const addInvoiceOnConnection = async (db: DatabaseAdapter, data: InvoiceAdd) => {
   const {
     handleInvoice,
     handleInvoiceBankSnapshots,
@@ -1049,8 +1082,25 @@ export const addInvoice = async (db: DatabaseAdapter, data: InvoiceAdd) => {
     handleSequences
   } = createInvoiceHandlers(db);
 
+  let transactionStarted = false;
   try {
-    await db.run('BEGIN');
+    await beginInvoiceWrite(db);
+    transactionStarted = true;
+
+    await lockInvoiceBusiness(db, data.businessId);
+    if (
+      data.useSuggestedInvoiceNumber &&
+      data.businessId != undefined &&
+      data.invoiceType &&
+      (await getNumberingScope(db, data.businessId)) === InvoiceNumberingScope.business
+    ) {
+      const state = await getBusinessSequenceState(db, data.businessId, data.invoiceType);
+      const suggestedWidth = parseNumericInvoiceNumber(data.invoiceNumber)?.width ?? 0;
+      data = {
+        ...data,
+        invoiceNumber: formatSequenceWithWidth(state.nextSequence, Math.max(state.maxWidth, suggestedWidth))
+      };
+    }
 
     const formatedData = setPaidAtAndClosedAt(data);
 
@@ -1156,10 +1206,6 @@ export const addInvoice = async (db: DatabaseAdapter, data: InvoiceAdd) => {
       return { success: false, key: attachmentsResult.key, message: attachmentsResult.message };
     }
 
-    const newResult = await getInvoices(db, { id: newId });
-
-    await db.run('COMMIT');
-
     const resultSequence = await processSequence(
       db,
       { handleSequences },
@@ -1171,18 +1217,19 @@ export const addInvoice = async (db: DatabaseAdapter, data: InvoiceAdd) => {
       }
     );
     if (!resultSequence.success) {
-      await rollbackOrThrow(db);
-      return { success: false, key: result.key };
+      return { success: false, key: resultSequence.key, message: resultSequence.message };
     }
 
+    const newResult = await getInvoices(db, { id: newId });
+    await db.run('COMMIT');
     return { success: true, data: newResult.length > 0 ? newResult[0] : newResult };
   } catch (error) {
-    await rollbackOrThrow(db);
+    if (transactionStarted) await rollbackOrThrow(db);
     return { success: false, ...mapDatabaseError(error, db.type) };
   }
 };
 
-export const updateInvoice = async (db: DatabaseAdapter, data: InvoiceUpdate) => {
+const updateInvoiceOnConnection = async (db: DatabaseAdapter, data: InvoiceUpdate) => {
   const {
     handleInvoice,
     handleInvoicePayments,
@@ -1199,14 +1246,18 @@ export const updateInvoice = async (db: DatabaseAdapter, data: InvoiceUpdate) =>
     handleInvoiceLayoutSnapshots
   } = createInvoiceHandlers(db);
 
+  let transactionStarted = false;
   try {
-    await db.run('BEGIN');
+    await beginInvoiceWrite(db);
+    transactionStarted = true;
 
     const currentInvoice = await db.get<InvoiceRow>(`SELECT * FROM invoices WHERE "id" = ?`, [data.id]);
     if (!currentInvoice) {
       await rollbackOrThrow(db);
       return { success: false, key: 'error.invoiceNotFound' };
     }
+
+    await lockInvoiceBusiness(db, data.businessId ?? currentInvoice.businessId);
 
     const formatedData = setPaidAtAndClosedAt(data);
 
@@ -1359,10 +1410,6 @@ export const updateInvoice = async (db: DatabaseAdapter, data: InvoiceUpdate) =>
       return { success: false, key: attachmentsResult.key, message: attachmentsResult.message };
     }
 
-    const newResult = await getInvoices(db, { id: data.id });
-
-    await db.run('COMMIT');
-
     const resultSequence = await processSequenceOnUpdate(
       db,
       { handleSequences },
@@ -1377,30 +1424,37 @@ export const updateInvoice = async (db: DatabaseAdapter, data: InvoiceUpdate) =>
       }
     );
     if (!resultSequence.success) {
-      await rollbackOrThrow(db);
-      return { success: false, key: result.key };
+      return { success: false, key: resultSequence.key, message: resultSequence.message };
     }
 
+    const newResult = await getInvoices(db, { id: data.id });
+    await db.run('COMMIT');
     return { success: true, data: newResult.length > 0 ? newResult[0] : newResult };
   } catch (error) {
-    await rollbackOrThrow(db);
+    if (transactionStarted) await rollbackOrThrow(db);
     return { success: false, ...mapDatabaseError(error, db.type) };
   }
 };
 
-export const duplicateInvoice = async (
+const duplicateInvoiceOnConnection = async (
   db: DatabaseAdapter,
   invoiceId: number,
   invoiceType: 'quotation' | 'invoice'
 ) => {
+  let transactionStarted = false;
   try {
-    await db.run('BEGIN');
+    await beginInvoiceWrite(db);
+    transactionStarted = true;
 
     const original = await db.get('SELECT * FROM invoices WHERE "id" = ?;', [invoiceId]);
 
-    if (!original) return { success: false };
+    if (!original) {
+      await rollbackOrThrow(db);
+      return { success: false };
+    }
 
     const businessId = Number(original.businessId);
+    await lockInvoiceBusiness(db, businessId);
     const clientId = Number(original.clientId);
     const originalInvoiceNumber = typeof original.invoiceNumber === 'string' ? original.invoiceNumber : undefined;
 
@@ -1595,7 +1649,16 @@ export const duplicateInvoice = async (
     await db.run('COMMIT');
     return { success: true, data: duplicated.length > 0 ? duplicated[0] : duplicated };
   } catch (error) {
-    await rollbackOrThrow(db);
+    if (transactionStarted) await rollbackOrThrow(db);
     return { success: false, ...mapDatabaseError(error, db.type) };
   }
 };
+
+export const addInvoice = (db: DatabaseAdapter, data: InvoiceAdd) =>
+  runInvoiceWrite(db, connection => addInvoiceOnConnection(connection, data));
+
+export const updateInvoice = (db: DatabaseAdapter, data: InvoiceUpdate) =>
+  runInvoiceWrite(db, connection => updateInvoiceOnConnection(connection, data));
+
+export const duplicateInvoice = (db: DatabaseAdapter, invoiceId: number, invoiceType: 'quotation' | 'invoice') =>
+  runInvoiceWrite(db, connection => duplicateInvoiceOnConnection(connection, invoiceId, invoiceType));

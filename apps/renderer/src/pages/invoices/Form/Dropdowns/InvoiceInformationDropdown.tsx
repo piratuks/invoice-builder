@@ -40,6 +40,7 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
   const { form, setForm, update } = useForm<InvoiceInfo>({
     issuedAt: information?.issuedAt ?? new Date().toISOString(),
     invoiceNumber: information?.invoiceNumber ?? '',
+    useSuggestedInvoiceNumber: information?.useSuggestedInvoiceNumber,
     orderNumber: information?.orderNumber ?? '',
     dueDate: information?.dueDate ?? '',
     invoicePrefix: information.id ? (information?.invoicePrefix ?? '') : (storeSettings?.invoicePrefix ?? ''),
@@ -75,7 +76,7 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
           setForm(currentForm => {
             if (!shouldAutoFillInvoiceNumber(currentForm.invoiceNumber, nextSequence)) return currentForm;
             setErrors(e => ({ ...e, invoiceNumber: false }));
-            return { ...currentForm, invoiceNumber: nextSequence };
+            return { ...currentForm, invoiceNumber: nextSequence, useSuggestedInvoiceNumber: !information.id };
           });
         })
         .catch(error => {
@@ -103,6 +104,7 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
     setForm({
       issuedAt: information?.issuedAt ?? new Date().toISOString(),
       invoiceNumber: information?.invoiceNumber ?? '',
+      useSuggestedInvoiceNumber: information?.useSuggestedInvoiceNumber,
       orderNumber: information?.orderNumber ?? '',
       dueDate: information?.dueDate,
       invoicePrefix: information.id ? (information?.invoicePrefix ?? '') : (storeSettings?.invoicePrefix ?? ''),
@@ -182,7 +184,8 @@ const InvoiceInformationDropdownComponent: FC<Props> = ({ isOpen, onClose, onOpe
               error={errors.invoiceNumber}
               helperText={errors.invoiceNumber ? t('common.fieldRequired') : ''}
               onChange={e => {
-                update('invoiceNumber', e.target.value);
+                const invoiceNumber = e.target.value;
+                setForm(prev => ({ ...prev, invoiceNumber, useSuggestedInvoiceNumber: false }));
                 validateField('invoiceNumber', e.target.value);
               }}
             />
