@@ -748,6 +748,10 @@
       "tutorial": "Tutoriel",
       "wallOfFame": "Tableau d'honneur"
     },
+    "updateAvailableDismiss": "Compris",
+    "updateAvailableText": "Une nouvelle version ({{newVersion}}) est disponible. Aucun fichier n’a été téléchargé. Pour la télécharger et l’installer, sélectionnez Vérifier les mises à jour dans les paramètres.",
+    "updateAvailableTitle": "Mise à jour disponible",
+    "updateAvailableWebText": "Une version plus récente ({{newVersion}}) est disponible. Cette installation Web/Docker doit être mise à jour par son administrateur.",
     "updateConfirmText": "Une nouvelle version ({{newVersion}}) est prête. Redémarrer maintenant pour mettre à jour depuis {{currentVersion}} ? Vous pouvez annuler et la mise à jour s’appliquera au prochain lancement.",
     "updateDatabaseWarning": "Avant l’installation, vérifiez que chaque base de données existante a terminé les migrations jusqu’à la version 2.10.0 et effectuez une sauvegarde. La version 1 ne met pas à niveau les bases dont les migrations sont incomplètes."
   },

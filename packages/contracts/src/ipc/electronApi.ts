@@ -27,7 +27,8 @@ export interface ElectronAPI {
 
   getAppVersion: () => Promise<string>;
 
-  checkForUpdates: () => Promise<void>;
+  checkForUpdates: () => Promise<string | undefined>;
+  downloadUpdate: () => Promise<boolean>;
   onUpdateError: (callback: () => void) => () => void;
   restartApp: () => void;
   onUpdateProgress: (callback: (data: ProgressInfo) => void) => () => void;

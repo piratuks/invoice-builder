@@ -748,6 +748,10 @@
       "tutorial": "Anleitung",
       "wallOfFame": "Ruhmeshalle"
     },
+    "updateAvailableDismiss": "Verstanden",
+    "updateAvailableText": "Eine neue Version ({{newVersion}}) ist verfügbar. Es wurde nichts heruntergeladen. Zum Herunterladen und Installieren wählen Sie in den Einstellungen „Nach Updates suchen“.",
+    "updateAvailableTitle": "Update verfügbar",
+    "updateAvailableWebText": "Eine neuere Version ({{newVersion}}) ist verfügbar. Diese Web-/Docker-Installation muss von ihrem Administrator aktualisiert werden.",
     "updateConfirmText": "Eine neue Version ({{newVersion}}) ist verfügbar. Jetzt neu starten, um von {{currentVersion}} zu aktualisieren? Sie können abbrechen und das Update wird beim nächsten Start angewendet.",
     "updateDatabaseWarning": "Stellen Sie vor der Installation sicher, dass alle vorhandenen Datenbanken vollständig bis Version 2.10.0 migriert wurden, und erstellen Sie eine Sicherungskopie. Version 3.0.2 aktualisiert keine Datenbanken mit unvollständigen Migrationen."
   },

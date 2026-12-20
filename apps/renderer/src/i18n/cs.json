@@ -747,6 +747,10 @@
       "tutorial": "Návod",
       "wallOfFame": "Zeď slávy"
     },
+    "updateAvailableDismiss": "Rozumím",
+    "updateAvailableText": "Je dostupná nová verze ({{newVersion}}). Nic se nestáhlo. Chcete-li ji stáhnout a nainstalovat, vyberte v Nastavení možnost Zkontrolovat aktualizace.",
+    "updateAvailableTitle": "Je dostupná aktualizace",
+    "updateAvailableWebText": "Je dostupná novější verze ({{newVersion}}). Tuto webovou/Docker instalaci musí aktualizovat její správce.",
     "updateConfirmText": "Nová verze ({{newVersion}}) je připravena. Restartovat nyní pro aktualizaci z verze {{currentVersion}}? Můžete akci zrušit a aktualizace se projeví při příštím spuštění.",
     "updateDatabaseWarning": "Před instalací se ujistěte, že každá stávající databáze dokončila migrace do verze 2.10.0 a vytvořte si zálohu. Verze 3.0.2 neupgraduje databáze s nedokončenými migracemi."
   },

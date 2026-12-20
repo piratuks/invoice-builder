@@ -748,6 +748,10 @@
       "tutorial": "Tutorial",
       "wallOfFame": "Wall of fame"
     },
+    "updateAvailableDismiss": "Got it",
+    "updateAvailableText": "A new release ({{newVersion}}) is available. Nothing has been downloaded. To download and install it, select Check for update in Settings.",
+    "updateAvailableTitle": "Update available",
+    "updateAvailableWebText": "A newer version ({{newVersion}}) is available. This web/Docker deployment must be updated by its administrator.",
     "updateConfirmText": "A new version ({{newVersion}}) is ready. Restart now to update from {{currentVersion}}? You can cancel and update will apply on next launch.",
     "updateDatabaseWarning": "Before installing, make sure each existing database has completed migrations through version 2.10.0 and create a backup. Version 3.0.2 does not upgrade databases with incomplete migrations."
   },

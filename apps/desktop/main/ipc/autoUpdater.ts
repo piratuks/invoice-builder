@@ -1,4 +1,5 @@
 import { IpcChannel } from '@invoice-builder/contracts';
+import type { ProgressInfo } from '@invoice-builder/contracts';
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
 
@@ -7,6 +8,28 @@ export const initAutoUpdaterHandlers = (mainWindow: BrowserWindow) => {
   if (process.platform === 'linux') {
     autoUpdater.disableDifferentialDownload = true;
   }
+  // Startup checks must only look up releases. Downloads are explicitly started from Settings.
+  autoUpdater.autoDownload = false;
+
+  let checkPromise: ReturnType<typeof autoUpdater.checkForUpdates> | undefined;
+  const checkForUpdates = () => {
+    if (!checkPromise) {
+      checkPromise = autoUpdater.checkForUpdates().finally(() => {
+        checkPromise = undefined;
+      });
+    }
+    return checkPromise;
+  };
+  let downloadPromise: ReturnType<typeof autoUpdater.downloadUpdate> | undefined;
+  let downloadedVersion: string | undefined;
+
+  const sendToRenderer = (channel: string, payload?: string | ProgressInfo) => {
+    if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+      if (payload === undefined) mainWindow.webContents.send(channel);
+      else mainWindow.webContents.send(channel, payload);
+    }
+  };
+
   ipcMain.on(IpcChannel.restartApp, () => {
     autoUpdater.quitAndInstall();
   });
@@ -14,25 +37,43 @@ export const initAutoUpdaterHandlers = (mainWindow: BrowserWindow) => {
     return app.getVersion();
   });
   ipcMain.handle(IpcChannel.checkForUpdates, async () => {
-    // Let invoke propagate a rejected check to the caller instead of leaving an
-    // unhandled promise. Download/install failures also arrive via the error event.
-    await autoUpdater.checkForUpdates();
+    const result = await checkForUpdates();
+    return result?.isUpdateAvailable ? result.updateInfo.version : undefined;
+  });
+  ipcMain.handle(IpcChannel.downloadUpdate, async () => {
+    if (downloadedVersion) {
+      sendToRenderer(IpcChannel.updateDownloaded, downloadedVersion);
+      return true;
+    }
+
+    if (downloadPromise) {
+      await downloadPromise;
+      return true;
+    }
+
+    const result = await checkForUpdates();
+    if (!result?.isUpdateAvailable) {
+      sendToRenderer(IpcChannel.updateNotAvailable);
+      return false;
+    }
+
+    sendToRenderer(IpcChannel.updateAvailable);
+    if (!downloadPromise) {
+      downloadPromise = autoUpdater.downloadUpdate().finally(() => {
+        downloadPromise = undefined;
+      });
+    }
+    await downloadPromise;
+    return true;
   });
   autoUpdater.on('error', () => {
-    if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.send(IpcChannel.updateError);
-    }
-  });
-  autoUpdater.on('update-available', () => {
-    mainWindow.webContents.send(IpcChannel.updateAvailable);
+    sendToRenderer(IpcChannel.updateError);
   });
   autoUpdater.on('update-downloaded', info => {
-    mainWindow.webContents.send(IpcChannel.updateDownloaded, info.version);
+    downloadedVersion = info.version;
+    sendToRenderer(IpcChannel.updateDownloaded, info.version);
   });
   autoUpdater.on('download-progress', progress => {
-    mainWindow.webContents.send(IpcChannel.updateProgress, progress);
-  });
-  autoUpdater.on('update-not-available', () => {
-    mainWindow.webContents.send(IpcChannel.updateNotAvailable);
+    sendToRenderer(IpcChannel.updateProgress, progress);
   });
 };

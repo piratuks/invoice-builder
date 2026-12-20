@@ -17,12 +17,12 @@ import { Menu } from '../Menu';
 const mocks = vi.hoisted(() => ({
   isWebMode: vi.fn(() => true),
   openUrl: vi.fn(),
-  checkForUpdates: vi.fn().mockResolvedValue(undefined),
+  downloadUpdate: vi.fn().mockResolvedValue(false),
   lists: [] as MenuItemMetadata[][]
 }));
 
 vi.mock('../../../../shared/api/restApi', () => ({
-  getApi: () => ({ openUrl: mocks.openUrl, checkForUpdates: mocks.checkForUpdates }),
+  getApi: () => ({ openUrl: mocks.openUrl, downloadUpdate: mocks.downloadUpdate }),
   isWebMode: mocks.isWebMode
 }));
 
@@ -58,7 +58,7 @@ const item = (key: string) => allItems().find(entry => entry.text === i18n.t(key
 describe('settings Menu', () => {
   it('replaces checking with a localized message when the check rejects', async () => {
     mocks.isWebMode.mockReturnValue(false);
-    mocks.checkForUpdates.mockRejectedValueOnce(new Error('IPC unavailable'));
+    mocks.downloadUpdate.mockRejectedValueOnce(new Error('IPC unavailable'));
     renderMenu(<Menu />);
     const updateItem = item('settingsMenuItems.titles.checkForUpdate');
     act(() => updateItem.onClick?.(updateItem));
@@ -141,7 +141,7 @@ describe('settings Menu', () => {
     act(() => updateItem.onClick?.(updateItem));
 
     expect(mocks.openUrl).toHaveBeenCalledTimes(8);
-    expect(mocks.checkForUpdates).toHaveBeenCalledTimes(1);
+    expect(mocks.downloadUpdate).toHaveBeenCalledTimes(1);
   });
 
   it('uses enabled fallbacks when settings are unavailable and omits web updates', () => {
