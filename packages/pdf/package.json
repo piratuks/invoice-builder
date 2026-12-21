@@ -58,7 +58,7 @@
     "react": "^19.0.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.14"
+    "@types/react": "^19.3.4"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
