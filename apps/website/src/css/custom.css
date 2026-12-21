@@ -550,6 +550,36 @@ html[data-theme='dark'] .home-capability:hover {
   font-size: 1.15rem;
 }
 
+.home-survey {
+  padding: 4.5rem 0;
+  background: var(--home-paper);
+}
+
+.home-survey__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.home-survey h2 {
+  margin: 0 0 1.25rem;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: clamp(2.2rem, 3.8vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.08;
+}
+
+.home-survey__inner > div > p:not(.home-kicker) {
+  color: var(--home-muted);
+  line-height: 1.65;
+}
+
+.home-survey__reassurance {
+  color: var(--home-ink) !important;
+  font-weight: 700;
+}
+
 .home-final {
   padding: 5.75rem 0 6.5rem;
   color: var(--home-ink);
@@ -637,6 +667,11 @@ html[data-theme='dark'] .home-capability:hover {
     grid-template-columns: 0.6fr 1.4fr;
   }
 
+  .home-survey__inner {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
   .home-ownership__stamp {
     grid-column: 2;
     width: 6.6rem;
@@ -718,6 +753,10 @@ html[data-theme='dark'] .home-capability:hover {
 
   .home-ownership {
     padding: 4.5rem 0;
+  }
+
+  .home-survey {
+    padding: 3.5rem 0;
   }
 
   .home-ownership__grid {

@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import { useEffect, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getApi } from '../shared/api/restApi';
+import { getApi, isWebMode } from '../shared/api/restApi';
 
 interface Props {
   dbReady: boolean;
@@ -24,6 +24,7 @@ const generalSurveyUrl = 'https://tally.so/r/M1OjbA';
 export const UserSurveyNotice: FC<Props> = ({ dbReady }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const surveySource = isWebMode() ? 'web' : 'desktop';
 
   useEffect(() => {
     if (dbReady && localStorage.getItem(dismissedSurveyNoticeKey) !== 'true') {
@@ -63,8 +64,12 @@ export const UserSurveyNotice: FC<Props> = ({ dbReady }) => {
         </DialogContentText>
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => void getApi().openUrl(generalSurveyUrl)}>{t('settingsMenuItems.takeSurvey')}</Button>
-        <Button onClick={() => void getApi().openUrl(proSurveyUrl)}>{t('settingsMenuItems.explorePro')}</Button>
+        <Button onClick={() => void getApi().openUrl(`${generalSurveyUrl}?source=${surveySource}`)}>
+          {t('settingsMenuItems.takeSurvey')}
+        </Button>
+        <Button onClick={() => void getApi().openUrl(`${proSurveyUrl}?source=${surveySource}`)}>
+          {t('settingsMenuItems.explorePro')}
+        </Button>
       </DialogActions>
       <Typography variant="caption" sx={{ display: 'block', px: 3, pb: 2, color: 'text.disabled', textAlign: 'right' }}>
         {t('settingsMenuItems.surveyNoticeFooter')}
