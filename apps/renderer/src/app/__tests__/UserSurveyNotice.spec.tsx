@@ -8,11 +8,13 @@ import { store } from '../../state/configureStore';
 import { UserSurveyNotice } from '../UserSurveyNotice';
 
 const noticeMocks = vi.hoisted(() => ({
-  openUrl: vi.fn()
+  openUrl: vi.fn(),
+  webMode: false
 }));
 
 vi.mock('../../shared/api/restApi', () => ({
-  getApi: () => ({ openUrl: noticeMocks.openUrl })
+  getApi: () => ({ openUrl: noticeMocks.openUrl }),
+  isWebMode: () => noticeMocks.webMode
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -24,6 +26,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 describe('UserSurveyNotice', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    noticeMocks.webMode = false;
     localStorage.clear();
   });
 
@@ -50,11 +53,22 @@ describe('UserSurveyNotice', () => {
 
     fireEvent.click(screen.getByRole('button', { name: i18n.t('settingsMenuItems.takeSurvey') }));
     fireEvent.click(screen.getByRole('button', { name: i18n.t('settingsMenuItems.explorePro') }));
-    expect(noticeMocks.openUrl).toHaveBeenNthCalledWith(1, 'https://tally.so/r/M1OjbA');
-    expect(noticeMocks.openUrl).toHaveBeenNthCalledWith(2, 'https://tally.so/r/q5B8bG');
+    expect(noticeMocks.openUrl).toHaveBeenNthCalledWith(1, 'https://tally.so/r/M1OjbA?source=desktop');
+    expect(noticeMocks.openUrl).toHaveBeenNthCalledWith(2, 'https://tally.so/r/q5B8bG?source=desktop');
 
     rerender(<UserSurveyNotice dbReady={false} />);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('marks survey links as web sources in Docker and web deployments', () => {
+    noticeMocks.webMode = true;
+    render(<UserSurveyNotice dbReady />, { wrapper });
+
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('settingsMenuItems.takeSurvey') }));
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('settingsMenuItems.explorePro') }));
+
+    expect(noticeMocks.openUrl).toHaveBeenNthCalledWith(1, 'https://tally.so/r/M1OjbA?source=web');
+    expect(noticeMocks.openUrl).toHaveBeenNthCalledWith(2, 'https://tally.so/r/q5B8bG?source=web');
   });
 
   it('persists dismissal across reloads and database changes', () => {
