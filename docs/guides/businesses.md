@@ -32,9 +32,9 @@ Maximum file size: 2 MB
 
 ### Invoice numbering
 
-By default each client of a business has its own number sequence, so two clients can both receive invoice `1`. Turn on **One invoice number sequence for all clients** to share suggested invoice numbers, duplicates, and quote conversions across clients of that business. Manually entered numbers can still repeat across clients. Quotes keep a sequence of their own in both modes, and each business has its own sequences.
+By default each client of a business has its own number sequence, so two clients can both receive invoice `1`. Turn on **One invoice number sequence for all clients** to use one invoice sequence across the clients of that business for suggested numbers, duplicates, and quote conversions. A number you type yourself is saved as entered and is not checked against other clients, so it can repeat a number another client already has. Quotes keep a sequence of their own in both modes, and each business has its own sequences.
 
-- Turning it on continues after the highest number the business has used, so no number is handed out twice.
+- Turning it on continues after the highest number the business has used, so a suggested number never repeats one already in use.
 - Turning it off again continues each client's sequence after that client's last number.
 - Existing invoices keep their numbers. The setting only changes the number suggested for new invoices, duplicates and converted quotes.
 
