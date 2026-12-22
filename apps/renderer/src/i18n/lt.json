@@ -72,7 +72,7 @@
     "noItem": "Pasirinkite įmonę, kad peržiūrėtumėte detales.",
     "role": "Vaidmuo",
     "sharedInvoiceNumbering": "Viena sąskaitų numerių seka visiems klientams",
-    "sharedInvoiceNumberingHelper": "Įjungta: šio verslo sąskaitos visiems klientams turi vieną numerių seką, o pasiūlymai – kitą. Išjungta: kiekvienas klientas turi savo sekas. Esami numeriai nesikeičia.",
+    "sharedInvoiceNumberingHelper": "Įjungta: siūlomi numeriai, dublikatai ir konvertuoti pasiūlymai naudoja vieną sąskaitų numerių seką visiems šio verslo klientams. Pasiūlymai turi savo seką. Rankiniu būdu įvestas numeris išsaugomas nepakeistas ir su kitais klientais netikrinamas. Išjungta: kiekvienas klientas turi savo sekas. Esami numeriai nesikeičia.",
     "title": "Įmonė",
     "website": "Svetainė"
   },
