@@ -3,7 +3,7 @@ slug: /changelog
 title: Changelog
 ---
 
-## [DATE], version 3.4.0
+## 2026-12-21, version 3.4.0
 
 New features & improvements
 
@@ -17,6 +17,24 @@ Bug fixes
 
 - Fixed reopening partly paid invoices or turning off the paid status to change them to paid instead of partially paid, including invoices with surcharges.
 - Fixed item descriptions missing from UBL/PEPPOL and XRechnung XML exports. Saved item descriptions are now emitted as XML-escaped `cbc:Description` elements in each invoice line.
+
+Additional
+
+Help shape the future of Invoice Builder
+
+With this release, I'm launching a short user survey
+to better understand how Invoice Builder is used
+in real business workflows.
+
+I'm also exploring an optional Professional Edition
+focused on invoicing automation.
+
+- [User survey](https://tally.so/r/M1OjbA?source=release)
+- [Invoice Builder Pro interest](https://tally.so/r/q5B8bG?source=release)
+
+The existing Community Edition will remain free and open source.
+
+Thank you for your continued support!
 
 ## 2026-12-10, version 3.3.1
 

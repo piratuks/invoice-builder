@@ -23,6 +23,7 @@ import {
 import { AppLayout } from './AppLayout';
 import { DatabaseChooser } from './DatabaseChooser/DatabaseChooser';
 import { UpdateAvailableNotice } from './UpdateAvailableNotice';
+import { UserSurveyNotice } from './UserSurveyNotice';
 
 export const App: FC = () => {
   const dbReady = useAppSelector(selectDbReady);
@@ -92,6 +93,7 @@ export const App: FC = () => {
   return (
     <>
       <UpdateAvailableNotice dbReady={dbReady} />
+      <UserSurveyNotice dbReady={dbReady} />
       {!dbReady && <DatabaseChooser onDatabaseRead={onDatabaseRead} />}
       {dbReady && (
         <BeforeUnloadProvider value={{ attemptNavigation, setBlocked }}>

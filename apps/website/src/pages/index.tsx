@@ -220,6 +220,36 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section className="home-survey" aria-labelledby="home-survey-title">
+          <div className="home-wrap home-survey__inner">
+            <div>
+              <p className="home-kicker">Help shape the future of Invoice Builder</p>
+              <h2 id="home-survey-title">Your feedback can help decide what comes next.</h2>
+              <p>
+                Invoice Builder started as a personal project and has grown into an international open-source community.
+                To better understand how the application is being used, I would appreciate your feedback.
+              </p>
+            </div>
+            <div>
+              <p>
+                I'm exploring optional professional features such as recurring invoices, automated email delivery and
+                payment reminders.
+              </p>
+              <p className="home-survey__reassurance">
+                The existing Community Edition will remain free and open source.
+              </p>
+              <div className="home-actions">
+                <Link className="home-button home-button--primary" to="https://tally.so/r/M1OjbA?source=website">
+                  Take the 60-second user survey <span aria-hidden="true">↗</span>
+                </Link>
+                <Link className="home-button home-button--quiet" to="https://tally.so/r/q5B8bG?source=website">
+                  Register interest in Invoice Builder Pro <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="home-final">
           <div className="home-wrap home-final__inner">
             <p className="home-kicker">Your next invoice can be simpler</p>

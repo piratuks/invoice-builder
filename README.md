@@ -20,6 +20,24 @@
 
 Invoice Builder is an **offline-first, open-source invoicing and quoting application** for freelancers and small businesses. Create and manage invoices, quotes, clients, items, and financial records in a database you own, with no account or subscription required. Run it locally on desktop or self-host it with Docker for multi-device access.
 
+## Help shape the future of Invoice Builder
+
+Invoice Builder started as a personal project and
+has grown into an international open-source community.
+
+To better understand how the application is being
+used, I would appreciate your feedback.
+
+- [Take the 60-second user survey](https://tally.so/r/M1OjbA?source=github)
+- [Register interest in Invoice Builder Pro](https://tally.so/r/q5B8bG?source=github)
+
+I'm exploring optional professional features such as
+recurring invoices, automated email delivery and
+payment reminders.
+
+The existing Community Edition will remain free
+and open source.
+
 > **⚠️ One-time upgrade notice for version 3.0.2**
 > Before upgrading, back up each existing database and make sure it completed migrations through version 2.10.0. Version 3.0.2 initializes new databases from a consolidated schema and does not include the historical migration chain, so databases with incomplete migrations are not upgraded. This applies to Electron, manual, and web/Docker upgrades.
 
