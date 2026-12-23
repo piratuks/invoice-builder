@@ -1065,6 +1065,25 @@ const lockInvoiceBusiness = async (db: DatabaseAdapter, businessId?: number) => 
   }
 };
 
+// Reads an invoice for a write that depends on its business, client or number. Another writer can change them while
+// this one waits for the business lock, so the row is read again, and locked, once the lock is held. Locks are always
+// taken business first, then invoice: if the invoice moved to another business meanwhile, start over with that one.
+const lockInvoice = async (db: DatabaseAdapter, id: number, targetBusinessId?: number): Promise<InvoiceRow | null> => {
+  const sql = 'SELECT * FROM invoices WHERE "id" = ?';
+  let invoice = await db.get<InvoiceRow>(sql, [id]);
+  if (db.type !== DatabaseType.postgre) return invoice;
+
+  while (invoice) {
+    const businessId = targetBusinessId ?? invoice.businessId;
+    await lockInvoiceBusiness(db, businessId);
+    invoice = await db.get<InvoiceRow>(`${sql} FOR UPDATE`, [id]);
+    if (!invoice || businessId === (targetBusinessId ?? invoice.businessId)) return invoice;
+    await db.run('ROLLBACK');
+    await beginInvoiceWrite(db);
+  }
+  return null;
+};
+
 const addInvoiceOnConnection = async (db: DatabaseAdapter, data: InvoiceAdd) => {
   const {
     handleInvoice,
@@ -1251,13 +1270,11 @@ const updateInvoiceOnConnection = async (db: DatabaseAdapter, data: InvoiceUpdat
     await beginInvoiceWrite(db);
     transactionStarted = true;
 
-    const currentInvoice = await db.get<InvoiceRow>(`SELECT * FROM invoices WHERE "id" = ?`, [data.id]);
+    const currentInvoice = data.id == undefined ? null : await lockInvoice(db, data.id, data.businessId);
     if (!currentInvoice) {
       await rollbackOrThrow(db);
       return { success: false, key: 'error.invoiceNotFound' };
     }
-
-    await lockInvoiceBusiness(db, data.businessId ?? currentInvoice.businessId);
 
     const formatedData = setPaidAtAndClosedAt(data);
 
@@ -1446,7 +1463,7 @@ const duplicateInvoiceOnConnection = async (
     await beginInvoiceWrite(db);
     transactionStarted = true;
 
-    const original = await db.get('SELECT * FROM invoices WHERE "id" = ?;', [invoiceId]);
+    const original = await lockInvoice(db, invoiceId);
 
     if (!original) {
       await rollbackOrThrow(db);
@@ -1454,7 +1471,6 @@ const duplicateInvoiceOnConnection = async (
     }
 
     const businessId = Number(original.businessId);
-    await lockInvoiceBusiness(db, businessId);
     const clientId = Number(original.clientId);
     const originalInvoiceNumber = typeof original.invoiceNumber === 'string' ? original.invoiceNumber : undefined;
 

@@ -12,6 +12,7 @@ import type {
 } from '@invoice-builder/contracts';
 import {
   Alignment,
+  DatabaseType,
   EInvoice,
   FilterType,
   FontFamily,
@@ -146,6 +147,33 @@ const loadNextSequence = async (
     [businessId, clientId, invoiceType]
   );
   return row?.nextSequence;
+};
+
+// Runs the PostgreSQL branch of the invoice services on the test database. The first time a business row is locked,
+// `whileWaiting` commits first, as a writer that held the lock would. Nothing has been written by then, so ending and
+// reopening the transaction around it changes nothing else.
+const asPostgresWaitingFor = (db: DatabaseAdapter, whileWaiting: () => Promise<unknown>): DatabaseAdapter => {
+  let waited = false;
+  const toSqlite = (sql: string) =>
+    sql
+      .replace(' FOR UPDATE', '')
+      .replace("DATE_TRUNC('month', NOW()) + INTERVAL '2 month' - INTERVAL '1 day'", "date('now')")
+      .replaceAll('NOW()', "datetime('now')");
+  return {
+    ...db,
+    type: DatabaseType.postgre,
+    run: (sql, params, returningId) => db.run(toSqlite(sql), params, returningId),
+    all: (sql, params) => db.all(toSqlite(sql), params),
+    get: async <T>(sql: string, params?: unknown[]) => {
+      if (!waited && sql.includes('FROM businesses') && sql.includes('FOR UPDATE')) {
+        waited = true;
+        await db.run('ROLLBACK');
+        await whileWaiting();
+        await db.run('BEGIN');
+      }
+      return db.get<T>(toSqlite(sql), params);
+    }
+  };
 };
 
 const failRunContaining = (db: DatabaseAdapter, fragment: string): DatabaseAdapter =>
@@ -700,6 +728,69 @@ describe('invoice numbering scope', () => {
     const manuallyNumbered = await addInvoice(db, createInvoicePayload(businessId, clientB, currencyId, '0009'));
     expect(manuallyNumbered).toMatchObject({ success: true, data: { invoiceNumber: '0009' } });
     expect(await suggest(businessId, clientB)).toBe('0013');
+  });
+
+  it.each([InvoiceNumberingScope.client, InvoiceNumberingScope.business])(
+    'duplicates the client and number an update committed while the duplicate waited (%s scope)',
+    async scope => {
+      const { businessId, clientA, clientB } = await setup(scope);
+      const invoice = await issue(businessId, clientA);
+      const updated = { ...(invoice as unknown as Invoice), clientId: clientB, invoiceNumber: '40' };
+      const waitingDb = asPostgresWaitingFor(db, async () =>
+        expect((await updateInvoice(db, updated)).success).toBe(true)
+      );
+
+      const result = await duplicateInvoice(waitingDb, invoice.id, InvoiceType.invoice);
+
+      expect(result).toMatchObject({ success: true, data: { businessId, clientId: clientB, invoiceNumber: '41' } });
+      expect(await suggest(businessId, clientB)).toBe('42');
+      expect(await suggest(businessId, clientA)).toBe(scope === InvoiceNumberingScope.business ? '42' : '2');
+    }
+  );
+
+  it('numbers a duplicate in the business its invoice moved to while the duplicate waited', async () => {
+    const { businessId, clientA } = await setup(InvoiceNumberingScope.business);
+    const otherBusinessId = await insertBusiness(db, 'Other Business', 'OB');
+    await setScope(otherBusinessId, InvoiceNumberingScope.business);
+    const invoice = await issue(businessId, clientA);
+    const updated = { ...(invoice as unknown as Invoice), businessId: otherBusinessId, invoiceNumber: '40' };
+    const waitingDb = asPostgresWaitingFor(db, async () =>
+      expect((await updateInvoice(db, updated)).success).toBe(true)
+    );
+    const locked = vi.spyOn(waitingDb, 'get');
+
+    const result = await duplicateInvoice(waitingDb, invoice.id, InvoiceType.invoice);
+
+    expect(result).toMatchObject({ success: true, data: { businessId: otherBusinessId, invoiceNumber: '41' } });
+    expect(await suggest(otherBusinessId, clientA)).toBe('42');
+    // The old business is let go before the new one is locked.
+    const businessLocks = locked.mock.calls.filter(
+      ([sql]) => sql.includes('FROM businesses') && sql.includes('FOR UPDATE')
+    );
+    expect(businessLocks.map(([, params]) => params)).toEqual([[businessId], [otherBusinessId]]);
+  });
+
+  it('does not duplicate an invoice that was deleted while the duplicate waited', async () => {
+    const { businessId, clientA } = await setup(InvoiceNumberingScope.business);
+    const invoice = await issue(businessId, clientA);
+    const waitingDb = asPostgresWaitingFor(db, () => deleteInvoice(db, invoice.id));
+
+    expect((await duplicateInvoice(waitingDb, invoice.id, InvoiceType.invoice)).success).toBe(false);
+    expect(await db.all('SELECT "id" FROM invoices')).toEqual([]);
+  });
+
+  it('moves the sequence for an edit that puts back a client another edit changed while it waited', async () => {
+    const { businessId, clientA, clientB } = await setup();
+    const invoice = await issue(businessId, clientA);
+    const form = { ...(invoice as unknown as Invoice), invoiceNumber: '7' };
+    expect((await updateInvoice(db, form)).success).toBe(true);
+    const waitingDb = asPostgresWaitingFor(db, async () => {
+      expect((await updateInvoice(db, { ...form, clientId: clientB, invoiceNumber: '3' })).success).toBe(true);
+      await db.run('UPDATE invoice_sequences SET "nextSequence" = 1 WHERE "clientId" = ?', [clientA]);
+    });
+
+    expect((await updateInvoice(waitingDb, form)).success).toBe(true);
+    expect(await suggest(businessId, clientA)).toBe('8');
   });
 
   it('rolls back invoice creation and edits when the sequence cannot be saved', async () => {
