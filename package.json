@@ -112,7 +112,7 @@
   "overrides": {
     "css-what": "8.1.0",
     "@docusaurus/bundler": {
-      "postcss-selector-parser": "7.1.6"
+      "postcss-selector-parser": "7.2.1"
     },
     "@docusaurus/core": {
       "tinypool": "2.1.2"
