@@ -3,6 +3,12 @@ slug: /changelog
 title: Changelog
 ---
 
+## [DATE], version 3.5.0
+
+New features & improvements
+
+- Added an optional business setting to share suggested invoice numbers across that business's clients, including duplicates and quote conversions. Quotes keep their own sequence; existing businesses retain per-client numbering by default, existing invoices are not renumbered, and manually entered numbers are not checked for duplicates across clients.
+
 ## 2026-12-21, version 3.4.0
 
 New features & improvements
