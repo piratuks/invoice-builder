@@ -4,6 +4,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import FileCopyIcon from '@mui/icons-material/FileCopy';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import PrintIcon from '@mui/icons-material/Print';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import {
   Box,
   ListItem,
@@ -36,10 +37,13 @@ interface Props {
   onDuplicate?: () => void;
   onMakeInvoice?: () => void;
   onPrintReceipt?: () => void;
+  onDownloadReceipt?: () => void;
   showDelete?: boolean;
   showDuplicate?: boolean;
   showMakeInvoice?: boolean;
+  showDownloadReceipt?: boolean;
   isPDFReady?: boolean;
+  isReceiptReady?: boolean;
   type: InvoiceType;
 }
 const MoreActionDropdownComponent: FC<Props> = ({
@@ -47,12 +51,15 @@ const MoreActionDropdownComponent: FC<Props> = ({
   showDelete = true,
   showDuplicate = true,
   showMakeInvoice = true,
+  showDownloadReceipt = false,
   isPDFReady = false,
+  isReceiptReady = false,
   type,
   onClose,
   onOpen,
   onExportPDF,
   onPrintReceipt,
+  onDownloadReceipt,
   onExportPDFUBL,
   onExportUBLXML,
   onExportXRechnungXML,
@@ -192,6 +199,44 @@ const MoreActionDropdownComponent: FC<Props> = ({
                   />
                 </ListItem>
               </ListItemButton>
+            )}
+            {showDownloadReceipt && type === InvoiceType.invoice && (
+              <Tooltip title={isReceiptReady ? '' : t('common.tooltipReceipt')}>
+                <Box>
+                  <ListItemButton
+                    onClick={onDownloadReceipt}
+                    disabled={!isReceiptReady}
+                    sx={{
+                      width: '100%',
+                      borderRadius: 1,
+                      display: 'flex',
+                      justifyContent: 'start',
+                      alignItems: 'start',
+                      flexDirection: 'column'
+                    }}
+                  >
+                    <ListItem sx={{ p: 0 }}>
+                      <ListItemIcon sx={{ minWidth: 'auto', mr: 1 }}>
+                        <ReceiptLongIcon color="error" />
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={
+                          <Typography
+                            component="div"
+                            variant="body1"
+                            sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                          >
+                            {t('common.downloadReceipt')}
+                          </Typography>
+                        }
+                        disableTypography
+                        sx={{ m: 0 }}
+                        slotProps={{ primary: { sx: { fontWeight: 600, m: 0 } } }}
+                      />
+                    </ListItem>
+                  </ListItemButton>
+                </Box>
+              </Tooltip>
             )}
             {storeSettings?.ublON && type === InvoiceType.invoice && (
               <>

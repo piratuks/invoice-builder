@@ -9,7 +9,7 @@ import {
   InvoiceType
 } from '@invoice-builder/contracts';
 
-import { getFinancialData } from '../utils.js';
+import { getFinancialData, getReceiptBalance } from '../utils.js';
 import type { PdfSettings } from '../types.js';
 import { DEFAULT_FONT_SIZES, FONT_SIZES, PDF_STYLES } from './constant.js';
 
@@ -31,8 +31,16 @@ interface Props {
   storeSettings?: PdfSettings;
   labels: PropsLabels;
   align?: 'start' | 'center' | 'end';
+  /** A receipt shows the paid amount and balance of a paid invoice, which the invoice PDF leaves out. */
+  isReceipt?: boolean;
 }
-const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels, align = 'end' }) => {
+const FinancialInfoComponent: FC<Props> = ({
+  invoiceForm,
+  storeSettings,
+  labels,
+  align = 'end',
+  isReceipt = false
+}) => {
   const financialTextAlign = {
     textAlign: align === 'start' ? 'left' : align === 'center' ? 'center' : 'right'
   } as const;
@@ -73,6 +81,11 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
       }),
     [storeSettings, invoiceForm]
   );
+  const showBalance =
+    invoiceForm?.invoiceType === InvoiceType.invoice && (isReceipt || invoiceForm?.status !== InvoiceStatus.paid);
+  const balanceFormatted = isReceipt
+    ? getReceiptBalance({ invoiceForm, storeSettings }).balanceFormatted
+    : balanceDueFormatted;
 
   const {
     subTotalLabel,
@@ -321,7 +334,7 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
 
       {totalAmountPaid > 0 &&
         invoiceForm?.invoiceType === InvoiceType.invoice &&
-        invoiceForm?.status !== InvoiceStatus.paid && (
+        (isReceipt || invoiceForm?.status !== InvoiceStatus.paid) && (
           <View style={[PDF_STYLES.row, PDF_STYLES.pb5]}>
             <View style={PDF_STYLES.flexGrow} />
             <View style={[PDF_STYLES.row, PDF_STYLES.w100, financialTextAlign]}>
@@ -348,7 +361,7 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
           </View>
         )}
 
-      {invoiceForm?.invoiceType === InvoiceType.invoice && invoiceForm?.status !== InvoiceStatus.paid && (
+      {showBalance && (
         <View style={[PDF_STYLES.row, PDF_STYLES.pb5]}>
           <View style={PDF_STYLES.flexGrow} />
           <View style={[PDF_STYLES.row, PDF_STYLES.w100, financialTextAlign]}>
@@ -372,7 +385,7 @@ const FinancialInfoComponent: FC<Props> = ({ invoiceForm, storeSettings, labels,
                 }
               ]}
             >
-              <Text>{balanceDueFormatted}</Text>
+              <Text>{balanceFormatted}</Text>
             </View>
           </View>
         </View>

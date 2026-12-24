@@ -7,7 +7,7 @@ import { renderInvoicePdf, type InvoicePdfInput } from '@invoice-builder/pdf';
 import { MONTH_NAMES } from '../../../state/constant';
 import type { InvoiceFromData } from '../../types/formData';
 
-import type { PdfTexts } from '@invoice-builder/pdf';
+import type { PdfTexts, ReceiptPdfTexts } from '@invoice-builder/pdf';
 
 import { toDataUrl } from '../../utils/dataUrlFunctions';
 import { usePdfTexts } from '../pdf/usePdfTexts';
@@ -109,7 +109,8 @@ export const createPdfBlob = async (
   invoiceForm: InvoiceFromData,
   storeSettings: Settings,
   pdfTexts: PdfTexts,
-  layoutRequired: string
+  layoutRequired: string,
+  receiptTexts?: ReceiptPdfTexts
 ) => {
   const logoUrl = await getLogoUrl(invoiceForm);
   const attachmentUrls = await getAttachmentsUrl(invoiceForm);
@@ -128,7 +129,8 @@ export const createPdfBlob = async (
     layoutRequired,
     watermarkUrl,
     watermarkPaidUrl,
-    signatureUrl
+    signatureUrl,
+    ...(receiptTexts ? { receiptTexts } : {})
   };
   const bytes = await renderInvoicePdf(input);
   const pdfBuffer = new ArrayBuffer(bytes.byteLength);
@@ -136,9 +138,10 @@ export const createPdfBlob = async (
   return new Blob([pdfBuffer], { type: 'application/pdf' });
 };
 
-export const getPDFFilename = (invoiceForm: InvoiceFromData, storeSettings: Settings) => {
+export const getPDFFilename = (invoiceForm: InvoiceFromData, storeSettings: Settings, isReceipt = false) => {
   const hasInvoicePart = invoiceForm.invoicePrefix || invoiceForm.invoiceNumber || invoiceForm.invoiceSuffix;
-  const subTypeName = invoiceForm.invoiceType === InvoiceType.invoice ? 'Invoice' : 'Quote';
+  const documentName = invoiceForm.invoiceType === InvoiceType.invoice ? 'Invoice' : 'Quote';
+  const subTypeName = isReceipt ? 'Receipt' : documentName;
   const invoiceNumber = `${hasInvoicePart ? '_' : ''}${invoiceForm.invoicePrefix ?? ''}${invoiceForm.invoiceNumber ?? ''}${invoiceForm.invoiceSuffix ?? ''}`;
   const issuedAtDate = invoiceForm?.issuedAt ? parseISO(invoiceForm.issuedAt) : undefined;
   const year = issuedAtDate && storeSettings?.shouldIncludeYear ? `_${issuedAtDate.getFullYear()}` : '';

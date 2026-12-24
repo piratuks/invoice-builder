@@ -135,6 +135,18 @@ describe('getPDFFilename', () => {
     expect(getPDFFilename(invoiceForm, settings)).toBe('Acme_Co_Invoice_INV-001_2024_March.pdf');
   });
 
+  it('names a receipt after the invoice it belongs to', () => {
+    const invoiceForm = {
+      invoiceType: InvoiceType.invoice,
+      invoicePrefix: 'INV-',
+      invoiceNumber: '001',
+      issuedAt: '2024-03-15',
+      invoiceBusinessSnapshot: { businessName: 'Acme Co' }
+    } as unknown as InvoiceFromData;
+
+    expect(getPDFFilename(invoiceForm, settings, true)).toBe('Acme_Co_Receipt_INV-001_2024_March.pdf');
+  });
+
   it('uses Quote as the sub type name for quotations and omits optional parts', () => {
     const invoiceForm = { invoiceType: InvoiceType.quotation } as unknown as InvoiceFromData;
     const minimalSettings = {} as unknown as Settings;
