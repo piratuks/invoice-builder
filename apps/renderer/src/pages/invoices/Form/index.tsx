@@ -20,6 +20,7 @@ import type { InvoiceFromData } from '../../../shared/types/formData';
 
 import { useExportPdf } from '../../../shared/hooks/fileExport/useExportPdf';
 import { useExportPdfWithXml } from '../../../shared/hooks/fileExport/useExportPdfWithXml';
+import { useExportReceipt } from '../../../shared/hooks/fileExport/useExportReceipt';
 import { useExportXML } from '../../../shared/hooks/fileExport/useExportXML';
 import { usePrintReceipt } from '../../../shared/hooks/print/usePrintReceipt';
 
@@ -34,7 +35,7 @@ import type {
   TaxForm
 } from '../../../shared/types/invoice';
 
-import { getInvoiceTotal, getPaidAmount } from '@invoice-builder/pdf/invoiceFunctions';
+import { canIssueReceipt, getInvoiceTotal, getPaidAmount } from '@invoice-builder/pdf/invoiceFunctions';
 import { useAppDispatch, useAppSelector } from '../../../state/configureStore';
 import { addToast, disableLoadingCursor, enableLoadingCursor, selectSettings } from '../../../state/pageSlice';
 import { NotesSelector } from './../Form/NotesSelector';
@@ -97,6 +98,7 @@ const InvoiceFormComponent: FC<Props> = ({
   const { exportXML } = useExportXML({ invoiceForm, storeSettings });
   const { exportPdfWithXml } = useExportPdfWithXml({ invoiceForm, storeSettings });
   const { printReceipt } = usePrintReceipt({ invoiceForm, storeSettings });
+  const { exportReceipt } = useExportReceipt({ invoiceForm, storeSettings });
 
   const dispatch = useAppDispatch();
   const [retrieveXML, { isFetching: isXMLFetching }] = useLazyGetEInvoiceXMLQuery();
@@ -1023,11 +1025,17 @@ const InvoiceFormComponent: FC<Props> = ({
         type={type}
         isOpen={isDropdownOpenMoreAction}
         isPDFReady={invoiceForm?.id != undefined}
+        isReceiptReady={invoiceForm?.id != undefined && canIssueReceipt({ invoiceForm, storeSettings })}
+        showDownloadReceipt={invoiceForm?.status === InvoiceStatus.paid}
         onClose={() => handleOnClose(setMoreActionDropdown)}
         onOpen={() => handleOnOpen(setMoreActionDropdown)}
         onPrintReceipt={() => {
           handleOnClose(setMoreActionDropdown);
           if (invoiceForm?.id !== undefined) printReceipt();
+        }}
+        onDownloadReceipt={() => {
+          handleOnClose(setMoreActionDropdown);
+          exportReceipt();
         }}
         onDelete={() => {
           handleOnClose(setMoreActionDropdown);

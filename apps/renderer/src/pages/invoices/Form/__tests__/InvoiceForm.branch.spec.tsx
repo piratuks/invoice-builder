@@ -35,6 +35,7 @@ const mockApi = {
 const actionMocks = vi.hoisted(() => ({
   exportPdf: vi.fn(),
   exportXML: vi.fn(),
+  exportReceipt: vi.fn(),
   exportPdfWithXml: vi.fn(),
   printReceipt: vi.fn(),
   retrieveXML: vi.fn(),
@@ -55,6 +56,9 @@ vi.mock('../../../../shared/hooks/fileExport/useExportXML', () => ({
 }));
 vi.mock('../../../../shared/hooks/fileExport/useExportPdfWithXml', () => ({
   useExportPdfWithXml: () => ({ exportPdfWithXml: actionMocks.exportPdfWithXml })
+}));
+vi.mock('../../../../shared/hooks/fileExport/useExportReceipt', () => ({
+  useExportReceipt: () => ({ exportReceipt: actionMocks.exportReceipt })
 }));
 vi.mock('../../../../shared/hooks/print/usePrintReceipt', () => ({
   usePrintReceipt: () => ({ printReceipt: actionMocks.printReceipt })
@@ -470,6 +474,9 @@ vi.mock('../Dropdowns/InvoiceInformationDropdown', () => ({
 vi.mock('../Dropdowns/MoreActionDropdown', () => ({
   MoreActionDropdown: ({
     onPrintReceipt,
+    onDownloadReceipt,
+    showDownloadReceipt,
+    isReceiptReady,
     onDelete,
     onDuplicate,
     onMakeInvoice,
@@ -479,6 +486,9 @@ vi.mock('../Dropdowns/MoreActionDropdown', () => ({
     onExportXRechnungXML
   }: {
     onPrintReceipt: () => void;
+    onDownloadReceipt: () => void;
+    showDownloadReceipt: boolean;
+    isReceiptReady: boolean;
     onDelete: () => void;
     onDuplicate: () => void;
     onMakeInvoice: () => void;
@@ -491,6 +501,11 @@ vi.mock('../Dropdowns/MoreActionDropdown', () => ({
       <button type="button" onClick={onPrintReceipt}>
         action-print
       </button>
+      {showDownloadReceipt && (
+        <button type="button" onClick={onDownloadReceipt} disabled={!isReceiptReady}>
+          action-receipt
+        </button>
+      )}
       <button type="button" onClick={onDelete}>
         action-delete
       </button>
@@ -863,6 +878,33 @@ describe('InvoiceForm branching behaviors', () => {
     expect(actionMocks.printReceipt).not.toHaveBeenCalled();
     expect(actionMocks.retrieveXML).not.toHaveBeenCalled();
     expect(actionMocks.exportPdf).toHaveBeenCalledTimes(1);
+  });
+
+  it('downloads a receipt only for a saved invoice whose payments cover the total', async () => {
+    const user = userEvent.setup();
+    // One item of 1.00
+    const pay = (amountCents: string) => [
+      { id: 1, amountCents, paidAt: '2024-01-02', paymentMethod: PaymentType.cash }
+    ];
+    const paid = { ...baseForm, status: InvoiceStatus.paid, invoicePayments: pay('100') };
+    const form = (invoiceForm: InvoiceFromData) => (
+      <InvoiceForm invoiceForm={invoiceForm} setInvoiceForm={vi.fn()} type={InvoiceType.invoice} />
+    );
+    const receiptButton = () => screen.queryByRole('button', { name: 'action-receipt' });
+
+    const { rerender } = render(form({ ...paid, status: InvoiceStatus.partiallyPaid }), { wrapper });
+    expect(receiptButton()).not.toBeInTheDocument();
+
+    rerender(form({ ...paid, invoicePayments: pay('40') }));
+    expect(receiptButton()).toBeDisabled();
+
+    rerender(form({ ...paid, id: undefined }));
+    expect(receiptButton()).toBeDisabled();
+
+    rerender(form(paid));
+    expect(receiptButton()).toBeEnabled();
+    await user.click(receiptButton()!);
+    expect(actionMocks.exportReceipt).toHaveBeenCalledTimes(1);
   });
 
   it('updates all ancillary invoice details', async () => {
