@@ -87,6 +87,30 @@ describe('MoreActionDropdown', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it('offers the receipt download for a paid invoice and runs it', async () => {
+    const user = userEvent.setup();
+    const onDownloadReceipt = vi.fn();
+    const props = { type: InvoiceType.invoice, isOpen: true, onDownloadReceipt };
+
+    const { rerender } = render(<MoreActionDropdown {...props} />, { wrapper });
+    expect(screen.queryByText('Download receipt')).not.toBeInTheDocument();
+
+    rerender(<MoreActionDropdown {...props} showDownloadReceipt={true} isReceiptReady={true} />);
+    await user.click(screen.getByText('Download receipt'));
+    expect(onDownloadReceipt).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the receipt download and says why while payments are missing', async () => {
+    const user = userEvent.setup();
+    render(<MoreActionDropdown type={InvoiceType.invoice} isOpen={true} showDownloadReceipt={true} />, { wrapper });
+
+    const button = screen.getByText('Download receipt').closest('[role="button"]');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+
+    await user.hover(button!.parentElement!);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(i18n.t('common.tooltipReceipt'));
+  });
+
   it('renders the make-invoice action for quote-type forms when enabled', async () => {
     const user = userEvent.setup();
     const onMakeInvoice = vi.fn();

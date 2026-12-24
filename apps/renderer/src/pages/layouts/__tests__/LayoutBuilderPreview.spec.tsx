@@ -7,7 +7,8 @@ import { store } from '../../../state/configureStore';
 import { LayoutBuilderPreview } from '../LayoutBuilderPreview';
 
 vi.mock('@react-pdf/renderer', () => ({
-  PDFViewer: ({ children }: { children: React.ReactNode }) => <div data-testid="pdf-viewer">{children}</div>
+  PDFViewer: ({ children }: { children: React.ReactNode }) => <div data-testid="pdf-viewer">{children}</div>,
+  StyleSheet: { create: (styles: Record<string, unknown>) => styles }
 }));
 
 vi.mock('@invoice-builder/pdf/components', () => ({

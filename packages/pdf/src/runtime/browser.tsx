@@ -15,6 +15,7 @@ export type {
   InvoicesByCurrencyMeta,
   PdfSettings,
   PdfTexts,
+  ReceiptPdfTexts,
   ReceivablesByAge
 } from '../types.js';
 export * from '../invoiceFunctions.js';

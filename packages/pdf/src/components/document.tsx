@@ -1,5 +1,6 @@
 import { createElement, type FC } from 'react';
 import { PDFDocument } from './PDFDocument.js';
+import { ReceiptDocument } from './ReceiptDocument.js';
 import type { InvoicePdfInput } from '../types.js';
 import type { ComponentProps } from 'react';
 
@@ -15,10 +16,9 @@ export const InvoicePdfDocument: FC<InvoicePdfDocumentProps> = ({
   measureItemRows,
   splittableItemRowIds,
   onRender
-}) =>
-  createElement(PDFDocument, {
-    ...input,
-    measureItemRows,
-    splittableItemRowIds,
-    onRender
-  });
+}) => {
+  const { receiptTexts, ...invoiceInput } = input;
+  const props = { ...invoiceInput, measureItemRows, splittableItemRowIds, onRender };
+
+  return receiptTexts ? createElement(ReceiptDocument, { ...props, receiptTexts }) : createElement(PDFDocument, props);
+};
