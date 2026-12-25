@@ -87,6 +87,8 @@ The manual release workflow signs the Windows installer with a PFX code-signing 
 
 Keep the certificate and password in GitHub environment secrets; never commit them or include them in workflow logs. GitHub limits each secret to 48 KB, so the Base64-encoded PFX must fit within that limit. After adding both secrets, run the **Manual Release (Win + Linux + MacOS)** workflow. It validates the installer signature before uploading the release artifact.
 
+For a self-signed certificate, the Windows job temporarily trusts the certificate on its runner to verify the build, then removes it. This does not make the certificate trusted on users' computers; users must separately trust the certificate to avoid publisher warnings. Self-signed signing does not provide publicly trusted publisher identity.
+
 ## Code Style
 
 ### General Guidelines

@@ -41,9 +41,23 @@ jobs:
           }
 
           $certificatePath = Join-Path $env:RUNNER_TEMP "invoice-builder-signing.pfx"
+          $publicCertificatePath = Join-Path $env:RUNNER_TEMP "invoice-builder-signing.cer"
+          $certificate = $null
           try {
             $certificateBytes = [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERTIFICATE)
             [System.IO.File]::WriteAllBytes($certificatePath, $certificateBytes)
+            $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+              $certificatePath,
+              $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD,
+              [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
+            )
+            [System.IO.File]::WriteAllBytes(
+              $publicCertificatePath,
+              $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+            )
+            Import-Certificate -FilePath $publicCertificatePath -CertStoreLocation Cert:\CurrentUser\Root |
+              Out-Null
+
             $env:CSC_LINK = $certificatePath
             $env:CSC_KEY_PASSWORD = $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD
 
@@ -63,7 +77,12 @@ jobs:
             }
           }
           finally {
-            Remove-Item $certificatePath -Force -ErrorAction SilentlyContinue
+            if ($null -ne $certificate) {
+              Remove-Item "Cert:\CurrentUser\Root\$($certificate.Thumbprint)" `
+                -Force -ErrorAction SilentlyContinue
+            }
+            Remove-Item $certificatePath, $publicCertificatePath `
+              -Force -ErrorAction SilentlyContinue
           }
 
       - name: Upload Windows release artifacts
