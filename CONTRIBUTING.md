@@ -78,6 +78,17 @@ Include any additional information or context about the feature request.
 2. Make your changes and ensure that all tests pass.
 3. Submit a pull request with a clear title and description of the changes.
 
+## Windows Release Signing
+
+The manual release workflow signs the Windows installer with a PFX code-signing certificate. Add these GitHub Actions secrets to the repository's `release` environment before running the workflow:
+
+- `WINDOWS_SIGNING_CERTIFICATE`: the PFX file encoded as Base64.
+- `WINDOWS_SIGNING_CERTIFICATE_PASSWORD`: the PFX password.
+
+Keep the certificate and password in GitHub environment secrets; never commit them or include them in workflow logs. GitHub limits each secret to 48 KB, so the Base64-encoded PFX must fit within that limit. After adding both secrets, run the **Manual Release (Win + Linux + MacOS)** workflow. It validates the installer signature before uploading the release artifact.
+
+For a self-signed certificate, the Windows job temporarily trusts the certificate on its runner to verify the build, then removes it. This does not make the certificate trusted on users' computers; users must separately trust the certificate to avoid publisher warnings. Self-signed signing does not provide publicly trusted publisher identity.
+
 ## Code Style
 
 ### General Guidelines

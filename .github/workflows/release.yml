@@ -27,8 +27,63 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows release
-        run: npm run release:win
+      - name: Build and sign Windows release
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERTIFICATE)) {
+            throw "Configure WINDOWS_SIGNING_CERTIFICATE in the release environment."
+          }
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD)) {
+            throw "Configure WINDOWS_SIGNING_CERTIFICATE_PASSWORD in the release environment."
+          }
+
+          $certificatePath = Join-Path $env:RUNNER_TEMP "invoice-builder-signing.pfx"
+          $publicCertificatePath = Join-Path $env:RUNNER_TEMP "invoice-builder-signing.cer"
+          $certificate = $null
+          try {
+            $certificateBytes = [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERTIFICATE)
+            [System.IO.File]::WriteAllBytes($certificatePath, $certificateBytes)
+            $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
+              $certificatePath,
+              $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD,
+              [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet
+            )
+            [System.IO.File]::WriteAllBytes(
+              $publicCertificatePath,
+              $certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
+            )
+            Import-Certificate -FilePath $publicCertificatePath -CertStoreLocation Cert:\CurrentUser\Root |
+              Out-Null
+
+            $env:CSC_LINK = $certificatePath
+            $env:CSC_KEY_PASSWORD = $env:WINDOWS_SIGNING_CERTIFICATE_PASSWORD
+
+            npm run release:win
+            if ($LASTEXITCODE -ne 0) {
+              throw "Windows release build failed with exit code $LASTEXITCODE."
+            }
+
+            $installer = Get-ChildItem release -Filter "Invoice-Builder-Setup-*.exe" |
+              Select-Object -First 1
+            if ($null -eq $installer) {
+              throw "The Windows installer was not generated."
+            }
+            $signature = Get-AuthenticodeSignature $installer.FullName
+            if ($signature.Status -ne "Valid") {
+              throw "Windows installer signature validation failed: $($signature.Status)."
+            }
+          }
+          finally {
+            if ($null -ne $certificate) {
+              Remove-Item "Cert:\CurrentUser\Root\$($certificate.Thumbprint)" `
+                -Force -ErrorAction SilentlyContinue
+            }
+            Remove-Item $certificatePath, $publicCertificatePath `
+              -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Upload Windows release artifacts
         uses: actions/upload-artifact@v6
