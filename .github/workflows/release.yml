@@ -190,7 +190,7 @@ jobs:
   publish:
     environment: release
     env:
-      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
     name: Publish GitHub Release
     needs: [win, linux, mac]
     runs-on: ubuntu-latest
