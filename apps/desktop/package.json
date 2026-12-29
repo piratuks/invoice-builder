@@ -10,7 +10,7 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
-    "electron": "^44.2.0",
+    "electron": "^45.8.2",
     "vite": "^8.4.1",
     "vite-plugin-static-copy": "^4.1.0"
   },
