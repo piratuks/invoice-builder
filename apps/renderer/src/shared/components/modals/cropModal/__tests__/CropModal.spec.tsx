@@ -9,7 +9,7 @@ import { CropModal } from '../CropModal';
 
 vi.mock('../../../../utils/dataUrlFunctions', () => ({ toDataUrl: vi.fn() }));
 vi.mock('react-image-crop', () => ({
-  default: ({
+  ReactCrop: ({
     children,
     onChange
   }: {
