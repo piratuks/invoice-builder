@@ -53,29 +53,27 @@ export const BottomFilterSheet: FC<Props> = ({ filters, onFilter = () => {}, sel
 
   const updateFilter = useCallback(
     (type: FilterType, value?: string) => {
-      let sf = [...selectedFilter];
-      const filter = sf.find(f => f.type === type);
+      const existing = selectedFilter.find(f => f.type === type);
       const specificFilter = remainingFilters.find(f => f.type === type);
-      let close = false;
 
-      if (filter) {
-        if (value) {
-          if (type === FilterType.status) {
-            if (filter.value !== value) filter.value = value ?? '';
-            else sf = sf.filter(item => item.type !== type);
-          } else filter.value = value ?? '';
-        } else sf = sf.filter(item => item.type !== type);
+      // Status chips toggle: picking the value the filter already has removes it again,
+      // and clearing the value (date range, autocomplete) removes the filter too.
+      const removesExisting =
+        existing !== undefined && (!value || (type === FilterType.status && existing.value === value));
 
-        if (filter.shouldCloseOnClick) close = true;
-      } else if (specificFilter && value) {
-        sf.push({ ...specificFilter, value: value ?? '' });
+      // Build a new array instead of mutating: selectedFilter can arrive frozen
+      // (state coming through Redux is read-only), and writing in place throws.
+      const next: Filter[] = !existing
+        ? value && specificFilter
+          ? [...selectedFilter, { ...specificFilter, value }]
+          : [...selectedFilter]
+        : removesExisting
+          ? selectedFilter.filter(f => f.type !== type)
+          : selectedFilter.map(f => (f.type === type ? { ...f, value: value ?? '' } : f));
 
-        if (specificFilter.shouldCloseOnClick) close = true;
-      }
+      onFilter(next);
 
-      onFilter(sf);
-
-      if (close) onClose();
+      if ((existing ?? specificFilter)?.shouldCloseOnClick) onClose();
     },
     [onFilter, remainingFilters, selectedFilter]
   );
