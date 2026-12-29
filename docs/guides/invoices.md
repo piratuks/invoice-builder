@@ -17,6 +17,7 @@ You can also:
 - **Preview** invoices live in PDF format
 - **Customize** PDF appearance and layout
 - **Export** invoices as PDF documents
+- **Download a receipt** as PDF for a paid invoice
 - **Duplicate Invoice** to quickly create a similar invoice
 
 :::info
@@ -259,6 +260,21 @@ Attachments and business logo snapshots are **not included** in the export.
 - **Attachments** are embedded into the PDF when present.
 - Sections with zero values (**Surcharge**, **Discount**, **Tax**, **Shipping fees**) are **hidden** in the PDF.
 - **Save as Profile** button will create style profile item with these customization presets for futher usage on other quotes.
+
+### Payment receipt
+
+For an invoice with the status **Paid**, open **Actions** (the vertical dots button) and choose **Download receipt** to get a PDF that confirms the payment. It is separate from the compact 80mm [receipt printing](./settings.md#receipt-printing) and does not need that setting.
+
+The receipt is titled **RECEIPT**, refers to the invoice number, and shows:
+
+- Your business details, including the tax number when it is filled in
+- The client, items, discount, tax, shipping fees and surcharge
+- The total, the paid amount and the balance
+- Every payment with its date, method and amount
+
+The action is available once the invoice is saved and its payments cover the total. An invoice that was only switched to **Mark as paid** has no payment to confirm, so add the payment first. If the client paid too much, the balance is negative.
+
+The receipt uses the invoice's language, colors, font and custom labels, but always the same layout. Notes, signature, bank details and attachments are left out.
 
 ### Item descriptions
 

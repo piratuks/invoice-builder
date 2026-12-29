@@ -8,6 +8,7 @@ title: Changelog
 New features & improvements
 
 - Added an optional business setting to share suggested invoice numbers across that business's clients, including duplicates and quote conversions. Quotes keep their own sequence; existing businesses retain per-client numbering by default, existing invoices are not renumbered, and manually entered numbers are not checked for duplicates across clients.
+- Added PDF receipt downloads for fully paid invoices. The receipt uses the invoice's selected language and PDF styling, shows the invoice items and totals, lists recorded payments and methods, and excludes attachments and custom layout sections.
 
 ## 2026-12-21, version 3.4.0
 

@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import type { CurrencyFormat } from './currencyFormat.js';
-import type { Invoice, InvoiceItem, InvoicePayment } from '@invoice-builder/contracts';
+import type { Invoice, InvoiceAdd, InvoiceItem, InvoicePayment } from '@invoice-builder/contracts';
 import {
   allocateDiscount,
   DiscountType,
@@ -20,7 +20,7 @@ import type {
   ReceivablesByAge
 } from './types.js';
 
-import { formatAmount, getFormattedCurrency } from './formatFunctions.js';
+import { formatAmount, getFormattedCurrency, getFormattingMeta } from './formatFunctions.js';
 
 type CurrencySettings = Pick<PdfSettings, 'amountFormat'>;
 
@@ -717,6 +717,57 @@ export const getFinancialData = (data: {
     totalAmountPaid: finalPaidAmount,
     balanceDue: finalBalanceDue
   };
+};
+
+/**
+ * The balance a receipt prints, rounded to the decimals the amount format shows. Tax can leave a fraction of a
+ * cent, so an invoice paid at its printed total would otherwise show a balance of "-0.01" or "-0.00".
+ */
+export const getReceiptBalance = (data: { invoiceForm?: InvoiceAdd; storeSettings?: CurrencySettings }) => {
+  const { invoiceForm, storeSettings } = data;
+  const currency = {
+    storeSettings,
+    currencySymbol: invoiceForm?.invoiceCurrencySnapshot?.currencySymbol,
+    currencyCode: invoiceForm?.invoiceCurrencySnapshot?.currencyCode,
+    currencySubunit: invoiceForm?.invoiceCurrencySnapshot?.currencySubunit ?? 0,
+    currencyFormat: invoiceForm?.currencyFormat
+  };
+  const balanceCents = getBalanceDue({
+    taxRate: invoiceForm?.taxRate ?? 0,
+    taxType: invoiceForm?.taxType,
+    invoiceItems: invoiceForm?.invoiceItems ?? [],
+    discountType: invoiceForm?.discountType,
+    discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),
+    discountPercent: invoiceForm?.discountPercent,
+    shippingFee: Number(invoiceForm?.shippingFeeCents ?? 0),
+    surchargeType: invoiceForm?.surchargeType,
+    surchargeAmount: Number(invoiceForm?.surchargeAmountCents ?? 0),
+    surchargePercent: invoiceForm?.surchargePercent,
+    invoicePayments: invoiceForm?.invoicePayments ?? []
+  });
+  const precision = getFormattingMeta(storeSettings?.amountFormat).hasDecimal ? 100 : 1;
+  const scaledBalance = calcUnitPrice({
+    supportsSubunit: supportsCurrencySubunit(currency),
+    amountCents: balanceCents * precision,
+    subunit: currency.currencySubunit
+  });
+  // Adding 0 turns -0 into 0, which would print as "-0.00".
+  const balance = (Math.round(scaledBalance) + 0) / precision;
+
+  return { balance, balanceFormatted: createCurrencyFormatter(currency)(balance) };
+};
+
+/** A receipt confirms money received, so "paid" alone is not enough: the recorded payments must cover the total. */
+export const canIssueReceipt = (data: { invoiceForm?: InvoiceAdd; storeSettings?: CurrencySettings }) => {
+  const { invoiceForm, storeSettings } = data;
+
+  return (
+    storeSettings !== undefined &&
+    invoiceForm?.invoiceType === InvoiceType.invoice &&
+    invoiceForm.status === InvoiceStatus.paid &&
+    getPaidAmount(invoiceForm.invoicePayments ?? []) > 0 &&
+    getReceiptBalance({ invoiceForm, storeSettings }).balance <= 0
+  );
 };
 
 export const getItemFinancialData = (data: {

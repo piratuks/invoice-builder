@@ -1,4 +1,4 @@
-import type { InvoiceAdd, Settings } from '@invoice-builder/contracts';
+import type { InvoiceAdd, PaymentType, Settings } from '@invoice-builder/contracts';
 
 export type InvoicePdfData = InvoiceAdd & { id?: number };
 export type PdfSettings = Pick<Settings, 'amountFormat' | 'dateFormat'>;
@@ -33,6 +33,17 @@ export interface PdfTexts {
   qtyLabel: string;
   unitCostLabel: string;
   authorisedSignatoryLabel: string;
+}
+
+/** Labels only the receipt needs. All others come from `PdfTexts`. */
+export interface ReceiptPdfTexts {
+  title: string;
+  invoiceDate: string;
+  payments: string;
+  paidAt: string;
+  paymentMethod: string;
+  amount: string;
+  paymentMethods: Record<PaymentType, string>;
 }
 
 export interface AttachmentURL {
@@ -96,4 +107,6 @@ export interface InvoicePdfInput {
   attachmentUrls: AttachmentURL[];
   pdfTexts: PdfTexts;
   layoutRequired: string;
+  /** When set, a payment receipt for the invoice is rendered instead of the invoice itself. */
+  receiptTexts?: ReceiptPdfTexts;
 }
