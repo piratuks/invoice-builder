@@ -99,7 +99,7 @@ export const buildReceiptHtml = (data: {
       const unitPriceCents = Number(item.invoiceItemSnapshot.unitPriceCents);
       const quantity = Number(item.quantity);
 
-      const { formattedUnitPrice, formattedTotal } = getItemFinancialData({
+      const { formattedUnitPrice, formattedTotal, formattedOwnDiscount, ownDiscountAmount } = getItemFinancialData({
         storeSettings,
         currencySymbol: invoiceForm.invoiceCurrencySnapshot?.currencySymbol,
         currencyCode: invoiceForm.invoiceCurrencySnapshot?.currencyCode,
@@ -123,6 +123,7 @@ export const buildReceiptHtml = (data: {
             <span>${escapeHtml(quantity.toString())} x ${escapeHtml(formattedUnitPrice)}</span>
             <span>${escapeHtml(formattedTotal)}</span>
           </div>
+          ${ownDiscountAmount > 0 ? `<div class="item-line"><span>${escapeHtml(`${texts.discountLabel}: ${formattedOwnDiscount}`)}</span></div>` : ''}
         </div>`;
     })
     .join('');

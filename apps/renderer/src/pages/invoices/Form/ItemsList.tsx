@@ -59,23 +59,30 @@ const ItemsListComponent: FC<Props> = ({ invoiceForm, setInvoiceForm, onEdit = (
           const { quantity, taxType, taxRate, invoiceItemSnapshot, customField } = invoiceItem;
           const { unitPriceCents = '0', itemName } = invoiceItemSnapshot;
 
-          const { formattedUnitPrice, formattedTotal, formattedTax, formattedItemDiscountAmount, itemDiscountAmount } =
-            getItemFinancialData({
-              storeSettings,
-              currencySymbol: invoiceForm?.invoiceCurrencySnapshot?.currencySymbol,
-              currencyCode: invoiceForm?.invoiceCurrencySnapshot?.currencyCode,
-              currencySubunit: invoiceForm?.invoiceCurrencySnapshot?.currencySubunit,
-              currencyFormat: invoiceForm?.currencyFormat,
-              unitPrice: Number(unitPriceCents),
-              quantity: Number(quantity),
-              taxType,
-              taxRate,
-              itemIndex: index,
-              invoiceItems: invoiceForm?.invoiceItems ?? [],
-              discountType: invoiceForm?.discountType,
-              discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),
-              discountPercent: invoiceForm?.discountPercent
-            });
+          const {
+            formattedUnitPrice,
+            formattedTotal,
+            formattedTax,
+            formattedItemDiscountAmount,
+            formattedOwnDiscount,
+            itemDiscountAmount,
+            ownDiscountAmount
+          } = getItemFinancialData({
+            storeSettings,
+            currencySymbol: invoiceForm?.invoiceCurrencySnapshot?.currencySymbol,
+            currencyCode: invoiceForm?.invoiceCurrencySnapshot?.currencyCode,
+            currencySubunit: invoiceForm?.invoiceCurrencySnapshot?.currencySubunit,
+            currencyFormat: invoiceForm?.currencyFormat,
+            unitPrice: Number(unitPriceCents),
+            quantity: Number(quantity),
+            taxType,
+            taxRate,
+            itemIndex: index,
+            invoiceItems: invoiceForm?.invoiceItems ?? [],
+            discountType: invoiceForm?.discountType,
+            discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),
+            discountPercent: invoiceForm?.discountPercent
+          });
 
           return (
             <SortableItem
@@ -156,6 +163,14 @@ const ItemsListComponent: FC<Props> = ({ invoiceForm, setInvoiceForm, onEdit = (
                       >
                         {formattedUnitPrice} {' X '} {quantity}
                       </Typography>
+                      {ownDiscountAmount > 0 && (
+                        <Typography
+                          variant="body2"
+                          sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis' }}
+                        >
+                          {t('invoices.itemDiscount', { amount: formattedOwnDiscount })}
+                        </Typography>
+                      )}
                       {customField && (
                         <Typography
                           variant="body2"

@@ -117,6 +117,8 @@ When adding or editing an item in a invoice, a modal will appear requiring you t
 ![Invoice item creation](images/invoice-item-selection.jpg)
 ![Invoice item quantity](images/invoice-item-quantity.jpg)
 
+An item can also have its own **discount** (fixed amount for the whole line, or a percentage). It is set in the same modal, shown under the item, and already taken off the item's total. The invoice discount below is then calculated on what is left, and so is the tax.
+
 :::info
 The items order can be changed by drag and drop.
 :::

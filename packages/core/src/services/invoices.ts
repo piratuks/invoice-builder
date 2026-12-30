@@ -181,6 +181,9 @@ const itemsFields: (keyof InvoiceItemRow)[] = [
   'quantity',
   'taxRate',
   'taxType',
+  'discountType',
+  'discountAmountCents',
+  'discountPercent',
   'customField'
 ];
 const itemsSnapshotFields: (keyof InvoiceItemSnapshots)[] = [
@@ -1620,8 +1623,12 @@ const duplicateInvoiceOnConnection = async (
     await duplicateSnapshot('invoice_layout_snapshots', ['layoutSchema']);
 
     await db.run(
-      `INSERT INTO invoice_items ("parentInvoiceId", "itemId", "quantity", "taxRate", "taxType", "customField")
-       SELECT ?, "itemId", "quantity", "taxRate", "taxType", "customField"
+      `INSERT INTO invoice_items (
+        "parentInvoiceId", "itemId", "quantity", "taxRate", "taxType",
+        "discountType", "discountAmountCents", "discountPercent", "customField"
+       )
+       SELECT ?, "itemId", "quantity", "taxRate", "taxType",
+        "discountType", "discountAmountCents", "discountPercent", "customField"
        FROM invoice_items WHERE "parentInvoiceId" = ?;`,
       [duplicatedRowID, invoiceId]
     );

@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import {
   AmountFormat,
   DiscountType,
+  getItemOwnDiscount,
   InvoiceItemTaxType,
   InvoiceStatus,
   InvoiceTaxType,
@@ -386,6 +387,80 @@ describe('invoice discount split over several items', () => {
     expect(getInvoiceTotal({ taxRate: 0, invoiceItems: items, ...discount })).toBeCloseTo(11239.55);
     const result = getFinancialData({ ...currency, ...discount, invoiceItems: items, taxRate: 0, invoicePayments: [] });
     expect(result.totalAmountFormatted).toBe('$112.40');
+  });
+});
+
+describe('discounts on single items', () => {
+  const priced = (unitPriceCents: string, overrides: Partial<InvoiceItem>) =>
+    item({ taxRate: 20, invoiceItemSnapshot: { ...item().invoiceItemSnapshot, unitPriceCents }, ...overrides });
+  // 2 x 100.00 less 10% is 180.00, 1 x 50.00 less 5.00 is 45.00
+  const items = [
+    priced('10000', { discountType: DiscountType.percentage, discountPercent: 10 }),
+    priced('5000', { quantity: '1', discountType: DiscountType.fixed, discountAmountCents: '500' })
+  ];
+  const currency = {
+    storeSettings: { amountFormat: AmountFormat.enUS } as Settings,
+    currencySymbol: '$',
+    currencyCode: 'USD',
+    currencySubunit: 100,
+    currencyFormat: CurrencyFormat.symbolAmount
+  };
+  const invoiceDiscount = { discountType: DiscountType.percentage, discountPercent: 10 };
+
+  it('takes the item discount off before the invoice discount and the tax', () => {
+    const result = getFinancialData({
+      ...currency,
+      ...invoiceDiscount,
+      invoiceItems: items,
+      taxRate: 0,
+      invoicePayments: []
+    });
+    expect(result.subTotalAmount).toBe(225);
+    expect(result.discountAmount).toBe(22.5);
+    expect(result.totalTax).toBeCloseTo(40.5);
+    expect(result.totalAmount).toBeCloseTo(243);
+    expect(getInvoiceTotal({ taxRate: 0, invoiceItems: items, ...invoiceDiscount })).toBeCloseTo(24300);
+  });
+
+  it('gives item rows that add up to the subtotal and the total', () => {
+    const rows = items.map((row, itemIndex) => {
+      const data = {
+        unitPrice: Number(row.invoiceItemSnapshot.unitPriceCents),
+        quantity: Number(row.quantity),
+        taxRate: row.taxRate,
+        taxType: row.taxType,
+        itemIndex,
+        invoiceItems: items
+      };
+      return {
+        ...getItemFinancialData({ ...currency, ...data }),
+        total: getInvoiceItemTotal({ ...data, ...invoiceDiscount }),
+        tax: getInvoiceItemLevelTaxDiscount({ ...data, ...invoiceDiscount }).tax
+      };
+    });
+    expect(rows.map(row => row.formattedTotal)).toEqual(['$180.00', '$45.00']);
+    expect(rows.map(row => row.formattedOwnDiscount)).toEqual(['$20.00 (10%)', '$5.00']);
+    expect(rows.map(row => row.tax)).toEqual([3240, 810]);
+    expect(rows.map(row => row.total)).toEqual([19440, 4860]);
+  });
+
+  it('applies the tax set on the whole invoice to what is left', () => {
+    const untaxed = items.map(row => ({ ...row, taxRate: 0, taxType: undefined }));
+    expect(getInvoiceTotal({ taxRate: 20, taxType: InvoiceTaxType.exclusive, invoiceItems: untaxed })).toBeCloseTo(
+      27000
+    );
+    expect(getInvoiceTotal({ taxRate: 20, taxType: InvoiceTaxType.inclusive, invoiceItems: untaxed })).toBeCloseTo(
+      22500
+    );
+  });
+
+  it.each([
+    ['a whole minor unit', { quantity: '3', discountType: DiscountType.percentage, discountPercent: 12.5 }, '333', 125],
+    ['no more than the item costs', { discountType: DiscountType.fixed, discountAmountCents: '99999' }, '1000', 2000],
+    ['nothing without a type', { discountAmountCents: '500', discountPercent: 10 }, '1000', 0],
+    ['nothing from a credit line', { discountType: DiscountType.fixed, discountAmountCents: '500' }, '-1000', 0]
+  ])('takes off %s', (_label, overrides, unitPriceCents, expected) => {
+    expect(getItemOwnDiscount(priced(unitPriceCents, overrides))).toBe(expected);
   });
 });
 

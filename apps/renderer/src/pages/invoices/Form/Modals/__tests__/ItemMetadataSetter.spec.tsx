@@ -7,7 +7,7 @@ import { Provider } from 'react-redux';
 import i18n from '../../../../../i18n';
 import { invoicesApi } from '../../../../../shared/api/invoicesApi';
 import { getApi } from '../../../../../shared/api/restApi';
-import { Alignment, InvoiceType } from '@invoice-builder/contracts';
+import { Alignment, DiscountType, InvoiceType } from '@invoice-builder/contracts';
 
 import { store } from '../../../../../state/configureStore';
 import { selectToasts } from '../../../../../state/pageSlice';
@@ -60,6 +60,38 @@ describe('ItemMetadataSetter', () => {
     await user.click(saveButton);
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ quantity: 2, unitPrice: 10 }));
+  });
+
+  it('sets a discount for the item and needs its amount', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <ItemMetadataSetter
+        isOpen={true}
+        type={InvoiceType.invoice}
+        headerOptions={[]}
+        currQuantity="2"
+        currUnitPrice={10}
+        currDiscountType={DiscountType.fixed}
+        currDiscountAmount={3}
+        onSave={onSave}
+      />,
+      { wrapper }
+    );
+    const saveButton = await screen.findByRole('button', { name: i18n.t('common.save') });
+    expect(screen.getByLabelText(/^Fixed/)).toHaveValue('3');
+
+    await user.click(screen.getByLabelText('Discount'));
+    await user.click(screen.getByRole('option', { name: 'Percentage' }));
+    const percent = screen.getByLabelText(/^Percentage/);
+    await user.clear(percent);
+    expect(saveButton).toBeDisabled();
+    await user.type(percent, '12.5');
+    await user.click(saveButton);
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ discountType: DiscountType.percentage, discountPercent: 12.5, discountAmount: 0 })
+    );
   });
 
   it('requires the value field once a custom field header is entered', async () => {

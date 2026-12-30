@@ -152,6 +152,9 @@ export interface InvoiceItem {
   updatedAt?: string;
   taxRate: number;
   taxType?: InvoiceItemTaxType;
+  discountType?: DiscountType;
+  discountAmountCents?: string;
+  discountPercent?: number;
 }
 
 export interface InvoiceCurrencySnapshots {

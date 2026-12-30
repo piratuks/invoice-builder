@@ -4,6 +4,8 @@ import type { Invoice, InvoiceAdd, InvoiceItem, InvoicePayment } from '@invoice-
 import {
   allocateDiscount,
   DiscountType,
+  getItemAmount,
+  getItemOwnDiscount,
   InvoiceItemTaxType,
   InvoiceStatus,
   InvoiceTaxType,
@@ -85,8 +87,13 @@ export const calcDiscount = (data: {
   return discountType === DiscountType.fixed ? (discountAmount ?? 0) : (subTotal * (discountPercent ?? 0)) / 100;
 };
 
-const getItemAmounts = (invoiceItems: InvoiceItem[]) =>
-  invoiceItems.map(item => Number(item.invoiceItemSnapshot.unitPriceCents) * Number(item.quantity));
+const getItemAmounts = (invoiceItems: InvoiceItem[]) => invoiceItems.map(getItemAmount);
+
+const getOwnDiscount = (invoiceItems: InvoiceItem[], itemIndex?: number) => {
+  const item = itemIndex === undefined ? undefined : invoiceItems[itemIndex];
+
+  return item ? getItemOwnDiscount(item) : 0;
+};
 
 const getItemDiscount = (data: {
   unitTotal: number;
@@ -130,7 +137,7 @@ export const getInvoiceItemLevelTaxDiscount = (data: {
     discountAmount = 0,
     discountPercent = 0
   } = data;
-  const unitTotal = unitPrice * quantity;
+  const unitTotal = unitPrice * quantity - getOwnDiscount(invoiceItems, itemIndex);
   const discount = getItemDiscount({
     unitTotal,
     itemIndex,
@@ -170,7 +177,7 @@ export const getInvoiceItemTotal = (data: {
     discountAmount = 0,
     discountPercent = 0
   } = data;
-  const unitTotal = unitPrice * quantity;
+  const unitTotal = unitPrice * quantity - getOwnDiscount(invoiceItems, itemIndex);
   const discount = getItemDiscount({
     unitTotal,
     itemIndex,
@@ -600,14 +607,6 @@ export const getFinancialData = (data: {
   let subTotalAmount = 0;
   let totalItemTaxAmount = 0;
   invoiceItems?.forEach((item, index) => {
-    const subTotal = getInvoiceItemTotal({
-      taxRate: item.taxRate,
-      unitPrice: Number(item.invoiceItemSnapshot.unitPriceCents),
-      quantity: Number(item.quantity),
-      taxType: item.taxType,
-      includeTax: false,
-      invoiceItems
-    });
     const { tax: itemLevelTax } = getInvoiceItemLevelTaxDiscount({
       taxRate: item.taxRate,
       unitPrice: Number(item.invoiceItemSnapshot.unitPriceCents),
@@ -621,7 +620,7 @@ export const getFinancialData = (data: {
     });
 
     totalItemTaxAmount += itemLevelTax;
-    subTotalAmount += subTotal;
+    subTotalAmount += getItemAmount(item);
 
     if (item.taxType === InvoiceItemTaxType.inclusive) {
       isInclusive = true;
@@ -817,7 +816,8 @@ export const getItemFinancialData = (data: {
     currencySubunit,
     currencyFormat
   });
-  const totalUnitPrice = unitPrice * quantity;
+  const ownDiscount = getOwnDiscount(invoiceItems, itemIndex);
+  const totalUnitPrice = unitPrice * quantity - ownDiscount;
   const { tax: itemLevelTax, discount: itemLevelDiscount } = getInvoiceItemLevelTaxDiscount({
     taxRate: taxRate,
     unitPrice: unitPrice,
@@ -849,15 +849,25 @@ export const getItemFinancialData = (data: {
     amountCents: itemLevelDiscount,
     subunit: currencySubunit
   });
+  const finalOwnDiscount = calcUnitPrice({
+    supportsSubunit: supportsSubunit,
+    amountCents: ownDiscount,
+    subunit: currencySubunit
+  });
+  const ownDiscountItem = itemIndex === undefined ? undefined : invoiceItems[itemIndex];
+  const ownDiscountPercent =
+    ownDiscountItem?.discountType === DiscountType.percentage ? ` (${ownDiscountItem.discountPercent ?? 0}%)` : '';
 
   return {
     formattedUnitPrice: format(finalUnitPrice),
     formattedTotal: format(finalUnitPriceTotal),
     formattedTax: format(finalItemTax),
     formattedItemDiscountAmount: format(finalItemDiscount),
+    formattedOwnDiscount: `${format(finalOwnDiscount)}${ownDiscountPercent}`,
     unitPrice: finalUnitPrice,
     totalUnitPrice: finalUnitPriceTotal,
     invoiceTaxAmount: finalItemTax,
-    itemDiscountAmount: finalItemDiscount
+    itemDiscountAmount: finalItemDiscount,
+    ownDiscountAmount: finalOwnDiscount
   };
 };

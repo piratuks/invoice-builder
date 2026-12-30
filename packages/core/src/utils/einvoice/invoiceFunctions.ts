@@ -1,5 +1,12 @@
 import type { InvoicePayment } from '@invoice-builder/contracts';
-import { allocateDiscount, DiscountType, InvoiceItemTaxType, InvoiceTaxType } from '@invoice-builder/contracts';
+import {
+  allocateDiscount,
+  DiscountType,
+  getItemAmount,
+  getItemOwnDiscount,
+  InvoiceItemTaxType,
+  InvoiceTaxType
+} from '@invoice-builder/contracts';
 
 import type { CalculatedInvoice, CalculatedLine } from '../../types/einvoice';
 import type { InvoiceItemRow, InvoiceRow } from '../../types/invoice';
@@ -20,10 +27,7 @@ export const getTotalUnitPrice = (data: { unitPrice: number; quantity: string })
 };
 
 export const getInvoiceItemAmount = (invoiceItem: InvoiceItemRow): number => {
-  return getTotalUnitPrice({
-    unitPrice: Number(invoiceItem.invoiceItemSnapshot!.unitPriceCents),
-    quantity: invoiceItem.quantity
-  });
+  return getItemAmount(invoiceItem);
 };
 
 export const calculateSurcharge = (subtotalNet: number, invoice: InvoiceRow): number => {
@@ -126,6 +130,9 @@ export const calculateInvoiceLine = (
     }
   }
 
+  const ownDiscount = getItemOwnDiscount(item);
+  const itemDiscountAmount = newTaxType === InvoiceTaxType.inclusive ? ownDiscount / (1 + rate / 100) : ownDiscount;
+
   let netCents: number;
   let taxCents: number;
 
@@ -154,6 +161,7 @@ export const calculateInvoiceLine = (
     taxRate: rate,
     taxCategoryId: rate > 0 ? 'S' : 'Z',
     grossAmount: grossCents,
-    discountAmount: discountPortion
+    discountAmount: discountPortion,
+    itemDiscountAmount
   };
 };

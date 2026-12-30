@@ -21,7 +21,7 @@ import { useGetCustomHeadersQuery } from '../../../../shared/api/invoicesApi';
 import { AmountInput } from '../../../../shared/components/inputs/amountInput/AmountInput';
 import { ModalAppBar } from '../../../../shared/components/layout/modalAppBar/ModalAppBar';
 import type { CustomField, CustomFieldMeta, InvoiceType } from '@invoice-builder/contracts';
-import { Alignment } from '@invoice-builder/contracts';
+import { Alignment, DiscountType } from '@invoice-builder/contracts';
 
 import { useForm } from '../../../../shared/hooks/form/useForm';
 import type { ItemForm } from '../../../../shared/types/invoice';
@@ -36,6 +36,9 @@ interface Props {
   currQuantity?: string;
   currUnitPrice?: number;
   customField?: CustomField;
+  currDiscountType?: DiscountType;
+  currDiscountAmount?: number;
+  currDiscountPercent?: number;
   onCancel?: () => void;
   onSave?: (data: ItemForm) => void;
 }
@@ -48,6 +51,9 @@ const ItemMetadataSetterComponent: FC<Props> = ({
   currQuantity,
   currUnitPrice,
   customField,
+  currDiscountType,
+  currDiscountAmount,
+  currDiscountPercent,
   onCancel = () => {},
   onSave = () => {}
 }) => {
@@ -60,8 +66,16 @@ const ItemMetadataSetterComponent: FC<Props> = ({
     value: customField?.value ?? undefined,
     sortOrder: customField?.sortOrder ?? undefined,
     alignment: customField?.alignment ?? undefined,
-    unitPrice: Number(currUnitPrice ?? 0)
+    unitPrice: Number(currUnitPrice ?? 0),
+    discountType: currDiscountType,
+    discountAmount: currDiscountAmount ?? 0,
+    discountPercent: currDiscountPercent ?? 0
   });
+  const discountTypeOptions = [
+    { label: t('invoices.none'), value: undefined },
+    { label: t('invoices.fixed'), value: DiscountType.fixed },
+    { label: t('invoices.percentage'), value: DiscountType.percentage }
+  ];
   const [errors, setErrors] = useState({
     quantity: false,
     unitPrice: false,
@@ -154,6 +168,8 @@ const ItemMetadataSetterComponent: FC<Props> = ({
     const valid = (() => {
       if (form.quantity === undefined) return false;
       if (form.unitPrice === undefined) return false;
+      if (form.discountType === DiscountType.fixed && form.discountAmount === undefined) return false;
+      if (form.discountType === DiscountType.percentage && form.discountPercent === undefined) return false;
 
       const header = form.header;
       const value = form.value;
@@ -188,9 +204,21 @@ const ItemMetadataSetterComponent: FC<Props> = ({
         value: customField?.value ?? undefined,
         sortOrder: customField?.sortOrder ?? undefined,
         alignment: customField?.alignment ?? undefined,
-        unitPrice: Number(currUnitPrice ?? 0)
+        unitPrice: Number(currUnitPrice ?? 0),
+        discountType: currDiscountType,
+        discountAmount: currDiscountAmount ?? 0,
+        discountPercent: currDiscountPercent ?? 0
       });
-  }, [currQuantity, currUnitPrice, customField, isOpen, setForm]);
+  }, [
+    currDiscountAmount,
+    currDiscountPercent,
+    currDiscountType,
+    currQuantity,
+    currUnitPrice,
+    customField,
+    isOpen,
+    setForm
+  ]);
 
   useEffect(() => {
     if (isOpen) {
@@ -251,6 +279,47 @@ const ItemMetadataSetterComponent: FC<Props> = ({
               />
             </Grid>
           )}
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Autocomplete
+              fullWidth
+              options={discountTypeOptions}
+              getOptionLabel={option => option.label}
+              disableClearable={true}
+              value={discountTypeOptions.find(opt => opt.value === form.discountType) ?? discountTypeOptions[0]}
+              onChange={(_e, newValue) => {
+                update('discountType', newValue.value);
+                update('discountAmount', 0);
+                update('discountPercent', 0);
+              }}
+              renderInput={params => <TextField {...params} label={t('invoices.discount')} />}
+              freeSolo={false}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            {form.discountType === DiscountType.fixed && (
+              <AmountInput
+                required={true}
+                amountFormat={storeSettings?.amountFormat}
+                label={t('invoices.fixed')}
+                value={form.discountAmount}
+                error={form.discountAmount === undefined}
+                helperText={form.discountAmount === undefined ? t('common.fieldRequired') : ''}
+                onChange={e => update('discountAmount', e)}
+              />
+            )}
+            {form.discountType === DiscountType.percentage && (
+              <AmountInput
+                required={true}
+                max={100}
+                decimalScale={2}
+                label={t('invoices.percentage')}
+                value={form.discountPercent}
+                error={form.discountPercent === undefined}
+                helperText={form.discountPercent === undefined ? t('common.fieldRequired') : ''}
+                onChange={e => update('discountPercent', e)}
+              />
+            )}
+          </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <Autocomplete
               freeSolo

@@ -189,7 +189,9 @@ vi.mock('../Modals/ItemMetadataSetter', () => ({
               header: 'Custom',
               value: 'Value',
               alignment: 'left',
-              sortOrder: 1
+              sortOrder: 1,
+              discountType: 'fixed',
+              discountAmount: 2.5
             })
           }
         >
@@ -393,7 +395,16 @@ vi.mock('../Dropdowns/ItemsDropdown', () => ({
               description: 'Detailed service description',
               unitName: 'hour'
             },
-            { quantity: 3, unitPrice: 2, header: 'Code', value: 'A', alignment: 'right', sortOrder: 2 }
+            {
+              quantity: 3,
+              unitPrice: 2,
+              header: 'Code',
+              value: 'A',
+              alignment: 'right',
+              sortOrder: 2,
+              discountType: 'percentage',
+              discountPercent: 15
+            }
           )
         }
       >
@@ -658,6 +669,11 @@ function InvoiceFormHarness({ initial = baseForm }: { initial?: InvoiceFromData 
       <div data-testid="item-quantity">{invoiceForm?.invoiceItems?.[0]?.quantity ?? 'none'}</div>
       <div data-testid="item-unit-price">
         {invoiceForm?.invoiceItems?.[0]?.invoiceItemSnapshot.unitPriceCents ?? 'none'}
+      </div>
+      <div data-testid="item-discounts">
+        {JSON.stringify(
+          invoiceForm?.invoiceItems?.map(i => [i.discountType, i.discountAmountCents, i.discountPercent])
+        )}
       </div>
       <div data-testid="description-visibility">{String(invoiceForm?.invoiceCustomization?.showItemDescriptions)}</div>
       <div data-testid="bank-id">{invoiceForm?.bankId ?? 'none'}</div>
@@ -971,6 +987,19 @@ describe('InvoiceForm branching behaviors', () => {
     expect(screen.getByTestId('item-count')).toHaveTextContent('2');
     await user.click(screen.getByRole('button', { name: 'remove-payment' }));
     expect(screen.getByTestId('payment-count')).toHaveTextContent('0');
+  });
+
+  it('saves the discount of an edited and of a new item, and converts it with the currency', async () => {
+    const user = userEvent.setup();
+    render(<InvoiceFormHarness />, { wrapper });
+
+    await user.click(screen.getByRole('button', { name: /edit-item-1/i }));
+    await user.click(screen.getByRole('button', { name: /save-item-metadata/i }));
+    await user.click(screen.getByRole('button', { name: 'select-item' }));
+    expect(screen.getByTestId('item-discounts')).toHaveTextContent('[["fixed","250",0],["percentage","0",15]]');
+
+    await user.click(screen.getByRole('button', { name: 'select-unitless-currency' }));
+    expect(screen.getByTestId('item-discounts')).toHaveTextContent('[["fixed","2.5",0],["percentage","0",15]]');
   });
 
   it('converts values between currencies with and without subunits', async () => {

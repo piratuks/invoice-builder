@@ -131,6 +131,26 @@ describe('Preview item and financial branches', () => {
     expect(screen.getByText('Consulting').parentElement?.parentElement).toHaveAttribute('data-pdf-wrap', 'false');
   });
 
+  it('shows an item with its own discount, taxed or not', () => {
+    const [item] = invoiceItems;
+    const discount = { discountType: DiscountType.percentage, discountPercent: 50 };
+    render(
+      <ItemsInfo
+        invoiceForm={{
+          ...baseInvoice,
+          invoiceItems: [
+            { ...item, ...discount },
+            { ...item, ...discount, taxType: undefined, taxRate: 0 }
+          ]
+        }}
+        storeSettings={settings}
+        labels={itemLabels}
+      />
+    );
+
+    expect(screen.getAllByText(/^Discount: .*\(50%\)$/)).toHaveLength(2);
+  });
+
   it('gives longer custom-field content more flex space than a short item name', () => {
     render(
       <ItemsInfo
