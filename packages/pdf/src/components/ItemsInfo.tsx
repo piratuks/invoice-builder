@@ -436,23 +436,30 @@ const ItemsInfoComponent: FC<Props> = ({
         const showDescription =
           invoiceForm?.invoiceCustomization?.showItemDescriptions === true && Boolean(itemDescription?.trim());
         const rowId = `invoice-description-row-${tableId}-${index1}`;
-        const { formattedUnitPrice, formattedTotal, formattedTax, formattedItemDiscountAmount, itemDiscountAmount } =
-          getItemFinancialData({
-            storeSettings,
-            currencySymbol: invoiceForm?.invoiceCurrencySnapshot?.currencySymbol,
-            currencyCode: invoiceForm?.invoiceCurrencySnapshot?.currencyCode,
-            currencySubunit: invoiceForm?.invoiceCurrencySnapshot?.currencySubunit,
-            currencyFormat: invoiceForm?.currencyFormat,
-            unitPrice: Number(unitPriceCents),
-            quantity: Number(quantity),
-            taxType,
-            taxRate,
-            itemIndex: index1,
-            invoiceItems: invoiceForm?.invoiceItems ?? [],
-            discountType: invoiceForm?.discountType,
-            discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),
-            discountPercent: invoiceForm?.discountPercent
-          });
+        const {
+          formattedUnitPrice,
+          formattedTotal,
+          formattedTax,
+          formattedItemDiscountAmount,
+          formattedOwnDiscount,
+          itemDiscountAmount,
+          ownDiscountAmount
+        } = getItemFinancialData({
+          storeSettings,
+          currencySymbol: invoiceForm?.invoiceCurrencySnapshot?.currencySymbol,
+          currencyCode: invoiceForm?.invoiceCurrencySnapshot?.currencyCode,
+          currencySubunit: invoiceForm?.invoiceCurrencySnapshot?.currencySubunit,
+          currencyFormat: invoiceForm?.currencyFormat,
+          unitPrice: Number(unitPriceCents),
+          quantity: Number(quantity),
+          taxType,
+          taxRate,
+          itemIndex: index1,
+          invoiceItems: invoiceForm?.invoiceItems ?? [],
+          discountType: invoiceForm?.discountType,
+          discountAmount: Number(invoiceForm?.discountAmountCents ?? 0),
+          discountPercent: invoiceForm?.discountPercent
+        });
 
         return (
           <View
@@ -530,6 +537,20 @@ const ItemsInfoComponent: FC<Props> = ({
                           ]}
                         >
                           {itemDescription}
+                        </Text>
+                      )}
+                      {ownDiscountAmount > 0 && (
+                        <Text
+                          style={[
+                            PDF_STYLES.tableCellSubtle,
+                            {
+                              fontSize:
+                                FONT_SIZES[invoiceForm?.invoiceCustomization?.fontSize ?? DEFAULT_FONT_SIZES]
+                                  .tableCellSubtle
+                            }
+                          ]}
+                        >
+                          {`${discountLabel}: ${formattedOwnDiscount}`}
                         </Text>
                       )}
                       {taxType && (

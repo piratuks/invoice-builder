@@ -6,7 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { Provider } from 'react-redux';
 import i18n from '../../../../i18n';
 import type { InvoiceItem } from '@invoice-builder/contracts';
-import { AmountFormat, DateFormat, InvoiceType, Language } from '@invoice-builder/contracts';
+import { AmountFormat, DateFormat, DiscountType, InvoiceType, Language } from '@invoice-builder/contracts';
 
 import { store } from '../../../../state/configureStore';
 import { setSettings } from '../../../../state/pageSlice';
@@ -122,6 +122,14 @@ describe('ItemsList', () => {
 
     expect(onEdit).toHaveBeenCalled();
     expect(onDelete).toHaveBeenCalled();
+  });
+
+  it('shows the discount of an item and its total after it', () => {
+    const discounted = { ...items[1], discountType: DiscountType.fixed, discountAmountCents: '50' };
+    render(<ItemsList invoiceForm={{ ...invoice, invoiceItems: [items[0], discounted] }} />, { wrapper });
+
+    expect(screen.getAllByText(/^Discount:/).map(node => node.textContent)).toEqual(['Discount: 50.00']);
+    expect(screen.getByText('150.00')).toBeInTheDocument();
   });
 
   it('reorders items through the drag-end handler', async () => {

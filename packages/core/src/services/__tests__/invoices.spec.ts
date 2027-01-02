@@ -13,6 +13,7 @@ import type {
 import {
   Alignment,
   DatabaseType,
+  DiscountType,
   EInvoice,
   FilterType,
   FontFamily,
@@ -540,6 +541,46 @@ describe('invoice sequence handling', () => {
 
     expect(result.success).toBe(true);
     expect(await loadNextSequence(db, businessId, secondClientId)).toBe(13);
+  });
+
+  it('keeps item discounts when saving, editing, duplicating and restoring a backup', async () => {
+    const businessId = await insertBusiness(db, 'Business M', 'BM');
+    const clientId = await insertClient(db, 'Client M', 'CM');
+    const payload = createInvoicePayload(businessId, clientId, await getCurrencyId(db, 'USD'), '7');
+    await addOptionalInvoiceData(db, payload);
+    payload.invoiceItems[0] = {
+      ...payload.invoiceItems[0],
+      discountType: DiscountType.percentage,
+      discountPercent: 12.5
+    };
+    const discountOf = (invoice: unknown) => {
+      const { discountType, discountAmountCents, discountPercent } = (invoice as InvoiceRow).invoiceItems[0];
+      return { discountType, discountAmountCents, discountPercent };
+    };
+
+    const added = (await addInvoice(db, payload)).data as InvoiceRow;
+    expect(discountOf(added)).toEqual({
+      discountType: DiscountType.percentage,
+      discountAmountCents: null,
+      discountPercent: 12.5
+    });
+
+    const fixed = { discountType: DiscountType.fixed, discountAmountCents: '500', discountPercent: 0 };
+    const updated = await updateInvoice(db, {
+      ...(added as unknown as Invoice),
+      invoiceItems: [{ ...(added as unknown as Invoice).invoiceItems[0], ...fixed }]
+    });
+    expect(updated).toMatchObject({ success: true });
+    expect(discountOf(updated.data)).toEqual(fixed);
+
+    const duplicated = await duplicateInvoice(db, added.id, InvoiceType.invoice);
+    expect(duplicated).toMatchObject({ success: true });
+    expect(discountOf(duplicated.data)).toEqual(fixed);
+
+    const backup = await exportAllData(db);
+    expect((await importAllData(db, backup.data as never)).success).toBe(true);
+    const restored = (await getAllInvoices(db, InvoiceType.invoice)).data as InvoiceRow[];
+    expect(restored.map(discountOf)).toEqual([fixed, fixed]);
   });
 
   it('preserves a non-numeric quotation number when converting it', async () => {

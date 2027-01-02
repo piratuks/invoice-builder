@@ -6,6 +6,8 @@ export interface CalculatedLine {
   taxCategoryId: 'S' | 'Z';
   grossAmount: number;
   discountAmount: number;
+  // the item's own discount, without tax like lineAmount
+  itemDiscountAmount: number;
 }
 
 export interface CalculatedInvoice {

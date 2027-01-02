@@ -386,6 +386,69 @@ describe('generateUBLInvoiceXML', () => {
     expect(amounts(xml, 'PriceAmount')).toEqual(['8.4800', '8.4800']);
   });
 
+  describe('with discounts on single items', () => {
+    const discounted = (
+      quantity: string,
+      unitPriceCents: string,
+      overrides: Partial<InvoiceRow['invoiceItems'][number]>
+    ) => ({
+      itemId: 1,
+      quantity,
+      taxRate: 20,
+      taxType: InvoiceItemTaxType.exclusive,
+      invoiceItemSnapshot: { parentInvoiceItemId: 1, itemName: 'Widget', unitPriceCents, unitName: 'each' },
+      ...overrides
+    });
+    const plain = { shippingFeeCents: '0', surchargeAmountCents: '0', invoicePayments: [] };
+    const lineAllowances = (xml: string) =>
+      Array.from(xml.matchAll(/<cac:InvoiceLine>[\s\S]*?<\/cac:InvoiceLine>/g), m => amounts(m[0], 'Amount'));
+
+    it('writes them as line allowances, apart from the invoice discount', () => {
+      const xml = generateUBLInvoiceXML(
+        baseInvoice({
+          ...plain,
+          invoiceItems: [
+            discounted('2', '10000', { discountType: DiscountType.percentage, discountPercent: 10 }),
+            discounted('1', '5000', { discountType: DiscountType.fixed, discountAmountCents: '500' }),
+            discounted('1', '0', {})
+          ]
+        }),
+        EInvoice.ubl21
+      );
+
+      expect(lineAllowances(xml)).toEqual([['20.00'], ['5.00'], []]);
+      expect(amounts(xml, 'PriceAmount')).toEqual(['100.0000', '50.0000', '0.0000']);
+      expect(amounts(xml, 'LineExtensionAmount')).toEqual(['225.00', '180.00', '45.00', '0.00']);
+      expect(amounts(xml, 'AllowanceTotalAmount')).toEqual(['22.50']);
+      expect(amounts(xml, 'TaxExclusiveAmount')).toEqual(['202.50']);
+      expect(amounts(xml, 'PayableAmount')).toEqual(['243.00']);
+      // the line allowance comes after the line amount and before the item (UBL order)
+      expect(xml).toMatch(/LineExtensionAmount>\s*<cac:AllowanceCharge>[\s\S]*?<\/cac:AllowanceCharge>\s*<cac:Item>/);
+    });
+
+    it('writes them without tax when prices include it', () => {
+      const xml = generateUBLInvoiceXML(
+        baseInvoice({
+          ...plain,
+          discountPercent: 0,
+          invoiceItems: [
+            discounted('1', '12000', {
+              taxType: InvoiceItemTaxType.inclusive,
+              discountType: DiscountType.percentage,
+              discountPercent: 10
+            })
+          ]
+        }),
+        EInvoice.ubl21
+      );
+
+      expect(lineAllowances(xml)).toEqual([['10.00']]);
+      expect(amounts(xml, 'PriceAmount')).toEqual(['100.0000']);
+      expect(amounts(xml, 'LineExtensionAmount')).toEqual(['90.00', '90.00']);
+      expect(amounts(xml, 'PayableAmount')).toEqual(['108.00']);
+    });
+  });
+
   it('writes a 3-decimal quantity so quantity times price matches the line amount (PEPPOL-EN16931-R120)', () => {
     const xml = generateUBLInvoiceXML(
       baseInvoice({

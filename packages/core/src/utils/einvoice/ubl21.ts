@@ -361,8 +361,10 @@ const getXMLLines = (invoice: InvoiceRow, calc: CalculatedInvoice) => {
   const lines = calc.lines.map((l, idx) => {
     const quantity = Number(invoice.invoiceItems[idx].quantity);
     const lineAmount = Number(decimals2((l.lineAmount + l.discountAmount) / c.currencySubunit));
-    const price = lineAmount / quantity;
-    return { ...l, quantity, lineAmount, price };
+    const itemDiscount = Number(decimals2(l.itemDiscountAmount / c.currencySubunit));
+    // the line amount is quantity times price minus the item's own discount (PEPPOL-EN16931-R120)
+    const price = Number(decimals2(lineAmount + itemDiscount)) / quantity;
+    return { ...l, quantity, lineAmount, itemDiscount, price };
   });
 
   return lines
@@ -372,6 +374,15 @@ const getXMLLines = (invoice: InvoiceRow, calc: CalculatedInvoice) => {
           <cbc:ID>${idx + 1}</cbc:ID>
           <cbc:InvoicedQuantity unitCode="EA">${decimals4(l.quantity)}</cbc:InvoicedQuantity>
           <cbc:LineExtensionAmount currencyID="${xmlEscape(c.currencyCode)}">${decimals2(l.lineAmount)}</cbc:LineExtensionAmount>
+          ${
+            l.itemDiscount > 0
+              ? `<cac:AllowanceCharge>
+            <cbc:ChargeIndicator>false</cbc:ChargeIndicator>
+            <cbc:AllowanceChargeReason>Discount</cbc:AllowanceChargeReason>
+            <cbc:Amount currencyID="${xmlEscape(c.currencyCode)}">${decimals2(l.itemDiscount)}</cbc:Amount>
+          </cac:AllowanceCharge>`
+              : ''
+          }
           <cac:Item>
             <cbc:Name>${xmlEscape(invoice.invoiceItems[idx].invoiceItemSnapshot!.itemName)}</cbc:Name>
             ${

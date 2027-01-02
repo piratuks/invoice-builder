@@ -98,6 +98,21 @@ describe('buildReceiptHtml', () => {
     expect(html).toContain('Surcharge');
   });
 
+  it('shows the discount of an item under it and takes it off its total', () => {
+    const item = baseInvoice().invoiceItems![0];
+    const html = buildReceiptHtml({
+      invoiceForm: baseInvoice({
+        currencyFormat: '{symbol}{amount}',
+        invoiceItems: [{ ...item, discountType: DiscountType.percentage, discountPercent: 25 }]
+      }),
+      storeSettings,
+      texts
+    });
+    expect(html).toMatch(/Discount: [^<]*5\.00[^<]*\(25%\)/);
+    expect(html).toContain('15.00');
+    expect(buildReceiptHtml({ invoiceForm: baseInvoice(), storeSettings, texts })).not.toContain('Discount');
+  });
+
   it('shows an invoice-level exclusive tax row with a custom tax name', () => {
     const html = buildReceiptHtml({
       invoiceForm: baseInvoice({ taxType: InvoiceTaxType.exclusive, taxRate: 10, taxName: 'VAT' }),

@@ -32,6 +32,9 @@ export interface ItemForm {
   value?: string;
   sortOrder?: number;
   alignment?: Alignment;
+  discountType?: DiscountType;
+  discountAmount?: number;
+  discountPercent?: number;
 }
 
 export interface SignatureForm {

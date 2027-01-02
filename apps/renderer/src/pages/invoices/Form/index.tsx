@@ -367,6 +367,7 @@ const InvoiceFormComponent: FC<Props> = ({
       const updatedItems = invoiceForm.invoiceItems?.map(it => {
         return {
           ...it,
+          discountAmountCents: convert(it.discountAmountCents),
           invoiceItemSnapshot: {
             ...it.invoiceItemSnapshot,
             unitPriceCents: convert(it.invoiceItemSnapshot.unitPriceCents)
@@ -442,12 +443,14 @@ const InvoiceFormComponent: FC<Props> = ({
 
       if (!invoiceForm) return;
 
-      const { quantity, header, value, alignment, sortOrder, unitPrice } = data;
+      const { quantity, header, value, alignment, sortOrder, unitPrice, discountType, discountPercent } = data;
 
       const unitPriceCents =
         invoiceForm.invoiceCurrencySnapshot?.currencySubunit && unitPrice != undefined
           ? unitPrice * invoiceForm.invoiceCurrencySnapshot?.currencySubunit
           : (unitPrice ?? 0);
+      const discountAmountCents =
+        (data.discountAmount ?? 0) * (invoiceForm.invoiceCurrencySnapshot?.currencySubunit || 1);
 
       const newItemID = Date.now();
       const newItem = {
@@ -472,7 +475,10 @@ const InvoiceFormComponent: FC<Props> = ({
         quantity: quantity?.toString() ?? '0',
         taxName: undefined,
         taxRate: 0,
-        taxType: undefined
+        taxType: undefined,
+        discountType,
+        discountAmountCents: discountAmountCents.toString(),
+        discountPercent: discountPercent ?? 0
       };
 
       startTransition(() => {
@@ -537,11 +543,13 @@ const InvoiceFormComponent: FC<Props> = ({
     (data: ItemForm) => {
       if (!selectedInvoiceItem || !invoiceForm) return;
 
-      const { quantity, header, value, alignment, sortOrder, unitPrice } = data;
+      const { quantity, header, value, alignment, sortOrder, unitPrice, discountType, discountPercent } = data;
       const unitPriceCents =
         invoiceForm.invoiceCurrencySnapshot?.currencySubunit && unitPrice != undefined
           ? unitPrice * invoiceForm.invoiceCurrencySnapshot?.currencySubunit
           : (unitPrice ?? 0);
+      const discountAmountCents =
+        (data.discountAmount ?? 0) * (invoiceForm.invoiceCurrencySnapshot?.currencySubunit || 1);
 
       startTransition(() => {
         setInvoiceForm(prev => {
@@ -556,6 +564,9 @@ const InvoiceFormComponent: FC<Props> = ({
                 return {
                   ...item,
                   ...(quantity !== undefined && { quantity: quantity.toString() }),
+                  discountType,
+                  discountAmountCents: discountAmountCents.toString(),
+                  discountPercent: discountPercent ?? 0,
                   invoiceItemSnapshot: {
                     ...item.invoiceItemSnapshot,
                     unitPriceCents: unitPriceCents.toString()
@@ -1083,6 +1094,12 @@ const InvoiceFormComponent: FC<Props> = ({
             : 0
         )}
         customField={selectedInvoiceItem?.customField}
+        currDiscountType={selectedInvoiceItem?.discountType}
+        currDiscountAmount={
+          Number(selectedInvoiceItem?.discountAmountCents ?? 0) /
+          (invoiceForm?.invoiceCurrencySnapshot?.currencySubunit || 1)
+        }
+        currDiscountPercent={selectedInvoiceItem?.discountPercent}
         type={type}
         headerOptions={customFieldHeaders}
         onSave={handleEditMetadataItem}
