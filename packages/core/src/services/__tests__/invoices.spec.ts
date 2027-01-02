@@ -542,6 +542,36 @@ describe('invoice sequence handling', () => {
     expect(await loadNextSequence(db, businessId, secondClientId)).toBe(13);
   });
 
+  it.each([InvoiceType.invoice, InvoiceType.quotation])(
+    'keeps the price of every line when the same item is on several lines of a copied %s',
+    async originalType => {
+      const businessId = await insertBusiness(db, 'Business L', 'BL');
+      const clientId = await insertClient(db, 'Client L', 'CL');
+      const payload = createInvoicePayload(businessId, clientId, await getCurrencyId(db, 'USD'), '7', originalType);
+      await addOptionalInvoiceData(db, payload);
+      const [item] = payload.invoiceItems;
+      const line = (itemName: string, unitPriceCents: string): InvoiceItem => ({
+        ...item,
+        invoiceItemSnapshot: { ...item.invoiceItemSnapshot, itemName, unitPriceCents }
+      });
+      payload.invoiceItems = [line('Junior', '10000'), line('Senior', '15000'), line('Travel', '0')];
+      const linesOf = (invoice: InvoiceRow) =>
+        invoice.invoiceItems.map(row => [row.invoiceItemSnapshot?.itemName, row.invoiceItemSnapshot?.unitPriceCents]);
+      const expected = [
+        ['Junior', '10000'],
+        ['Senior', '15000'],
+        ['Travel', '0']
+      ];
+
+      const original = (await addInvoice(db, payload)).data as InvoiceRow;
+      expect((await duplicateInvoice(db, original.id, InvoiceType.invoice)).success).toBe(true);
+
+      const invoices = (await getAllInvoices(db)).data as InvoiceRow[];
+      expect(invoices.map(linesOf)).toEqual([expected, expected]);
+      expect(await db.all('SELECT "id" FROM invoice_item_snapshots')).toHaveLength(6);
+    }
+  );
+
   it('preserves a non-numeric quotation number when converting it', async () => {
     const businessId = await insertBusiness(db, 'Business K', 'BK');
     const clientId = await insertClient(db, 'Client K', 'CK');

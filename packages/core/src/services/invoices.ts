@@ -1622,10 +1622,12 @@ const duplicateInvoiceOnConnection = async (
     await db.run(
       `INSERT INTO invoice_items ("parentInvoiceId", "itemId", "quantity", "taxRate", "taxType", "customField")
        SELECT ?, "itemId", "quantity", "taxRate", "taxType", "customField"
-       FROM invoice_items WHERE "parentInvoiceId" = ?;`,
+       FROM invoice_items WHERE "parentInvoiceId" = ? ORDER BY "id";`,
       [duplicatedRowID, invoiceId]
     );
 
+    // Lines are matched by position: the same item can be on several lines, each with its own price.
+    const numberedItems = `SELECT "id", ROW_NUMBER() OVER (ORDER BY "id") AS "line" FROM invoice_items WHERE "parentInvoiceId" = ?`;
     await db.run(
       `INSERT INTO invoice_item_snapshots (
         "parentInvoiceItemId",
@@ -1641,13 +1643,11 @@ const duplicateInvoiceOnConnection = async (
         snap."unitPriceCents",
         snap."unitName"
       FROM invoice_item_snapshots AS snap
-      JOIN invoice_items AS "oldItems"
+      JOIN (${numberedItems}) AS "oldItems"
         ON snap."parentInvoiceItemId" = "oldItems"."id"
-      JOIN invoice_items AS "newItems"
-       ON "newItems"."itemId" = "oldItems"."itemId"
-       AND "newItems"."parentInvoiceId" = ?
-      WHERE "oldItems"."parentInvoiceId" = ?;`,
-      [duplicatedRowID, invoiceId]
+      JOIN (${numberedItems}) AS "newItems"
+        ON "newItems"."line" = "oldItems"."line";`,
+      [invoiceId, duplicatedRowID]
     );
 
     await db.run(
