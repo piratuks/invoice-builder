@@ -89,14 +89,46 @@ describe('BottomFilterSheet', () => {
         { label: 'Paid', value: 'paid' }
       ]
     };
-    const { onFilter } = renderSheet([status], [{ ...status }]);
+    const { onFilter, rerender } = renderSheet([status], [{ ...status }]);
 
     await user.click(screen.getByRole('button', { name: i18n.t('ariaLabel.filters') }));
     await user.click(screen.getByText('Paid'));
-    expect(onFilter).toHaveBeenLastCalledWith([expect.objectContaining({ type: FilterType.status, value: 'paid' })]);
+    const updated = onFilter.mock.lastCall?.[0];
+    expect(updated).toEqual([expect.objectContaining({ type: FilterType.status, value: 'paid' })]);
+
+    // The parent feeds the updated selection back in, as a real list page does.
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <BottomFilterSheet filters={[status]} selectedFilter={updated} onFilter={onFilter} />
+      </I18nextProvider>
+    );
 
     await user.click(screen.getByText('Paid'));
     expect(onFilter).toHaveBeenLastCalledWith([]);
+  });
+
+  it('updates a filter without mutating the selected filter objects', async () => {
+    const user = userEvent.setup();
+    const status: Filter = {
+      type: FilterType.status,
+      value: 'draft',
+      label: 'Status',
+      options: [
+        { label: 'Draft', value: 'draft' },
+        { label: 'Paid', value: 'paid' }
+      ]
+    };
+    // Regression: selectedFilter can arrive frozen (state delivered through
+    // Redux is read-only). The old implementation wrote to the filter objects
+    // in place and threw "Cannot assign to read only property 'value'".
+    const frozen = Object.freeze([Object.freeze({ ...status })]) as Filter[];
+    const { onFilter } = renderSheet([status], frozen);
+
+    await user.click(screen.getByRole('button', { name: i18n.t('ariaLabel.filters') }));
+    await user.click(screen.getByText('Paid'));
+
+    expect(onFilter).toHaveBeenLastCalledWith([expect.objectContaining({ type: FilterType.status, value: 'paid' })]);
+    expect(Object.isFrozen(frozen[0])).toBe(true);
   });
 
   it('selects an autocomplete option and sets or clears a date range', async () => {
